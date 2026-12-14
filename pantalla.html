@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Noche de Deseos Methanex — Árbol de Navidad</title>
-  <link rel="stylesheet" href="css/shared.css?v=20261214c" />
-  <link rel="stylesheet" href="css/pantalla.css?v=20261214c" />
+  <link rel="stylesheet" href="css/shared.css?v=20261214d" />
+  <link rel="stylesheet" href="css/pantalla.css?v=20261214d" />
 </head>
 <body class="pantalla-body">
   <canvas id="stageCanvas"></canvas>
@@ -28,11 +28,18 @@
     <div class="stage-countdown-label">¡PREPÁRENSE!</div>
   </div>
 
-  <!-- Banner Gran Final -->
+  <!-- Banner Gran Final con Marco Navideño -->
   <div id="finaleBanner" class="finale-banner is-hidden">
-    <div class="finale-eyebrow">✦ METHANEX · NOCHE DE DESEOS ✦</div>
-    <h2 class="finale-title">¡Feliz Navidad!</h2>
-    <p class="finale-subtitle">Juntos encendimos la estrella con la luz de cada equipo</p>
+    <span class="finale-corner finale-tl">❄</span>
+    <span class="finale-corner finale-tr">❄</span>
+    <span class="finale-corner finale-bl">✦</span>
+    <span class="finale-corner finale-br">✦</span>
+    <div class="finale-inner-frame">
+      <div class="finale-ribbon">🎄 ✦ METHANEX · NOCHE DE DESEOS ✦ 🎄</div>
+      <h2 class="finale-title">¡Feliz Navidad!</h2>
+      <div class="finale-divider"><span>✦</span></div>
+      <p class="finale-subtitle">Juntos encendimos la estrella con la luz de cada equipo</p>
+    </div>
   </div>
 
   <!-- Logo Methanex -->
@@ -42,7 +49,7 @@
     </div>
   </div>
 
-  <script src="js/firebase-config.js?v=20261214c"></script>
-  <script src="js/pantalla.js?v=20261214c"></script>
+  <script src="js/firebase-config.js?v=20261214d"></script>
+  <script src="js/pantalla.js?v=20261214d"></script>
 </body>
 </html>

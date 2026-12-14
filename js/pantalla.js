@@ -96,59 +96,83 @@
   let prevPhase = "lobby";
   let finaleStartMs = 0;
   let bannerShownForFinale = false;
+  let bannerHideTimer = null;
 
   const snowFlakes = [];
   const bgStars = [];
-  const treeLights = []; // 180 luces (36 por color)
+  const treeLights = []; // 75 luces (15 por color, distribuidas en filas limpias)
   const fireworks = [];
   const fireParticles = [];
   const spiralBeams = [];
   const constellationStars = [];
   const teamFlash = { gold: 0, red: 0, green: 0, purple: 0, cyan: 0 };
 
-  const LIGHTS_PER_COLOR = 36;
+  const LIGHTS_PER_COLOR = 15;
+
+  // Puntos exactos muestreados de assets/logo-methanex.png (réplica fiel en puntitos estrella)
+  const methanexLogoPoints = [];
+  const methanexLogoImg = new Image();
+  methanexLogoImg.src = "assets/logo-methanex.png";
+  methanexLogoImg.onload = () => {
+    try {
+      const c = document.createElement("canvas");
+      c.width = methanexLogoImg.naturalWidth;
+      c.height = methanexLogoImg.naturalHeight;
+      const g = c.getContext("2d");
+      g.drawImage(methanexLogoImg, 0, 0);
+      const imgData = g.getImageData(0, 0, c.width, c.height).data;
+      const rawPts = [];
+      let minX = c.width, maxX = 0, minY = c.height, maxY = 0;
+      for (let y = 0; y < c.height; y += 3) {
+        for (let x = 0; x < c.width; x += 3) {
+          const i = (y * c.width + x) * 4;
+          const a = imgData[i + 3];
+          if (a > 125) {
+            rawPts.push({ x, y });
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+          }
+        }
+      }
+      const lcx = (minX + maxX) * 0.5;
+      const lcy = (minY + maxY) * 0.5;
+      const spanX = Math.max(1, (maxX - minX) * 0.5);
+      const spanY = Math.max(1, (maxY - minY) * 0.5);
+      const aspect = spanY / spanX;
+      for (const p of rawPts) {
+        methanexLogoPoints.push({
+          nx: (p.x - lcx) / spanX,
+          ny: ((p.y - lcy) / spanY) * aspect
+        });
+      }
+      buildConstellationTargets();
+    } catch {
+      // Fallback si el canvas estuviera bloqueado
+    }
+  };
 
   function buildConstellationTargets() {
     constellationStars.length = 0;
-    const off = document.createElement("canvas");
-    const cw = 640;
-    const ch = 120;
-    off.width = cw;
-    off.height = ch;
-    const octx = off.getContext("2d");
-    octx.fillStyle = "#ffffff";
-    octx.font = "800 72px Cinzel, Georgia, serif";
-    octx.textAlign = "center";
-    octx.textBaseline = "middle";
-    octx.fillText("METHANEX", cw / 2, ch / 2);
+    const pts = methanexLogoPoints;
+    if (pts.length === 0) return;
 
-    const imgData = octx.getImageData(0, 0, cw, ch).data;
-    const points = [];
-    const step = 6;
-    for (let y = 0; y < ch; y += step) {
-      for (let x = 0; x < cw; x += step) {
-        const alpha = imgData[(y * cw + x) * 4 + 3];
-        if (alpha > 140) {
-          points.push({ x: x - cw / 2, y: y - ch / 2 });
-        }
-      }
-    }
+    const maxDots = 540;
+    const stride = Math.max(1, Math.floor(pts.length / maxDots));
+    const halfWidth = Math.min(width * 0.24, 240);
+    const centerY = height * 0.105;
 
-    // Limitar a ~220 puntos para rendimiento óptimo
-    const stride = Math.max(1, Math.floor(points.length / 220));
-    const targetScale = Math.min(1.05, width / 820);
-    const centerY = height * 0.095;
-
-    for (let i = 0; i < points.length; i += stride) {
-      const p = points[i];
-      const tx = width * 0.5 + p.x * targetScale;
-      const ty = centerY + p.y * targetScale * 0.85;
+    for (let i = 0; i < pts.length; i += stride) {
+      const p = pts[i];
+      const tx = width * 0.5 + p.nx * halfWidth;
+      const ty = centerY + p.ny * halfWidth;
       constellationStars.push({
-        x: width * 0.5 + (Math.random() - 0.5) * 140,
-        y: height * 0.25 + (Math.random() - 0.5) * 80,
+        x: width * 0.5 + (Math.random() - 0.5) * 180,
+        y: height * 0.26 + (Math.random() - 0.5) * 80,
         tx,
         ty,
-        r: 1.6 + Math.random() * 1.8,
+        r: 1.0 + Math.random() * 0.8,
         phase: Math.random() * Math.PI * 2
       });
     }
@@ -181,38 +205,44 @@
       });
     }
 
+    // 75 luces (15 por color) distribuidas en 11 filas limpias sin amontonarse
     treeLights.length = 0;
     const cx = width * 0.5;
-    const topY = height * 0.16;
-    const bottomY = height * 0.85;
-    const maxRadius = Math.min(width * 0.27, height * 0.34);
-    const totalLights = window.TEAM_COLORS.length * LIGHTS_PER_COLOR;
+    const topY = height * 0.21;
+    const bottomY = height * 0.87;
+    const maxRadius = Math.min(width * 0.26, height * 0.33);
+    const rowCounts = [2, 3, 4, 5, 6, 7, 8, 9, 10, 10, 11]; // Suma = 75
 
-    for (let i = 0; i < totalLights; i++) {
-      const u = (i + 0.5) / totalLights;
-      const t = Math.pow(u, 0.78);
-      const y = topY + t * (bottomY - topY);
-      const halfW = t * maxRadius * 0.92;
-      const goldenAngle = i * 2.3999632;
-      const radialSpread = Math.sin(goldenAngle) * (0.35 + 0.65 * Math.cos(i * 0.7));
-      const x = cx + radialSpread * halfW;
+    let globalIdx = 0;
+    rowCounts.forEach((countInRow, rowIdx) => {
+      const t = (rowIdx + 0.75) / (rowCounts.length + 0.4);
+      const baseY = topY + t * (bottomY - topY);
+      const halfW = t * maxRadius * 0.86;
 
-      const colorObj = window.TEAM_COLORS[i % window.TEAM_COLORS.length];
-      const indexInColor = Math.floor(i / window.TEAM_COLORS.length);
+      for (let col = 0; col < countInRow; col++) {
+        const u = countInRow === 1 ? 0 : (col / (countInRow - 1)) * 2 - 1; // -1 .. +1
+        const x = cx + u * halfW;
+        // Ligero arco festivo hacia abajo en el centro de cada fila
+        const y = baseY + (1 - u * u) * 10;
 
-      treeLights.push({
-        x,
-        y,
-        yNorm: t,
-        color: colorObj.key,
-        hex: colorObj.hex,
-        rgb: colorObj.rgb,
-        orderInColor: indexInColor,
-        lit: 0,
-        size: 4.2 + (i % 3) * 1.1,
-        pulsePhase: Math.random() * Math.PI * 2
-      });
-    }
+        const colorObj = window.TEAM_COLORS[globalIdx % window.TEAM_COLORS.length];
+        const indexInColor = Math.floor(globalIdx / window.TEAM_COLORS.length);
+
+        treeLights.push({
+          x,
+          y,
+          yNorm: t,
+          color: colorObj.key,
+          hex: colorObj.hex,
+          rgb: colorObj.rgb,
+          orderInColor: indexInColor, // 0..14
+          lit: 0,
+          size: 5.2 + (globalIdx % 2) * 0.9,
+          pulsePhase: Math.random() * Math.PI * 2
+        });
+        globalIdx += 1;
+      }
+    });
 
     buildConstellationTargets();
   }
@@ -429,9 +459,9 @@
     }
 
     const cx = width * 0.5;
-    const topY = height * 0.16;
-    const bottomY = height * 0.85;
-    const maxR = Math.min(width * 0.27, height * 0.34);
+    const topY = height * 0.21;
+    const bottomY = height * 0.87;
+    const maxR = Math.min(width * 0.26, height * 0.33);
 
     drawMajesticTree(cx, topY, bottomY, maxR, phase);
 
@@ -520,7 +550,14 @@
 
       if (!bannerShownForFinale && finaleElapsed >= 2500) {
         bannerShownForFinale = true;
-        finaleBanner.classList.remove("is-hidden");
+        finaleBanner.classList.remove("is-hidden", "is-fading-out");
+        if (bannerHideTimer) clearTimeout(bannerHideTimer);
+        bannerHideTimer = setTimeout(() => {
+          finaleBanner.classList.add("is-fading-out");
+          setTimeout(() => {
+            finaleBanner.classList.add("is-hidden");
+          }, 950);
+        }, 5000);
       }
 
       if (now - lastFireworkTick > 680) {
@@ -536,24 +573,42 @@
       starIgnitionProgress = Math.max(0, starIgnitionProgress - 0.05);
     }
 
-    // Constelación "METHANEX" con luces en el cielo
+    // Réplica exacta del logo Methanex en puntitos tipo estrellas
     if (isPostImpact) {
       const cFade = Math.min(1, (finaleElapsed - 1750) / 1100);
       ctx.save();
       ctx.globalCompositeOperation = "lighter";
       for (const cs of constellationStars) {
-        cs.x += (cs.tx - cs.x) * 0.08;
-        cs.y += (cs.ty - cs.y) * 0.08;
-        cs.phase += 0.07;
-        const tw = 0.65 + 0.35 * Math.sin(cs.phase);
-        const cg = ctx.createRadialGradient(cs.x, cs.y, 0, cs.x, cs.y, cs.r * 3.5);
-        cg.addColorStop(0, `rgba(255, 250, 220, ${cFade * tw})`);
-        cg.addColorStop(0.5, `rgba(255, 209, 102, ${cFade * 0.65 * tw})`);
-        cg.addColorStop(1, "rgba(255, 209, 102, 0)");
-        ctx.fillStyle = cg;
+        cs.x += (cs.tx - cs.x) * 0.1;
+        cs.y += (cs.ty - cs.y) * 0.1;
+        cs.phase += 0.08;
+        const tw = 0.7 + 0.3 * Math.sin(cs.phase);
+        const a = cFade * tw;
+
+        // Halo suave
+        ctx.fillStyle = `rgba(255, 215, 130, ${a * 0.25})`;
         ctx.beginPath();
-        ctx.arc(cs.x, cs.y, cs.r * 3.5, 0, Math.PI * 2);
+        ctx.arc(cs.x, cs.y, cs.r * 2.4, 0, Math.PI * 2);
         ctx.fill();
+
+        // Núcleo nítido de estrella
+        ctx.fillStyle = `rgba(255, 255, 245, ${a})`;
+        ctx.beginPath();
+        ctx.arc(cs.x, cs.y, cs.r * 0.85, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Destello en cruz de 4 puntas en estrellas brillantes
+        if (tw > 0.88) {
+          const spike = cs.r * 2.8;
+          ctx.strokeStyle = `rgba(255, 245, 200, ${a * 0.65})`;
+          ctx.lineWidth = 0.7;
+          ctx.beginPath();
+          ctx.moveTo(cs.x - spike, cs.y);
+          ctx.lineTo(cs.x + spike, cs.y);
+          ctx.moveTo(cs.x, cs.y - spike);
+          ctx.lineTo(cs.x, cs.y + spike);
+          ctx.stroke();
+        }
       }
       ctx.restore();
     }

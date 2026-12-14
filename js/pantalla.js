@@ -205,43 +205,75 @@
       });
     }
 
-    // 75 luces (15 por color) distribuidas en 11 filas limpias sin amontonarse
+    // 75 luces (15 por color) distribuidas de forma natural y aleatoria sin amontonarse
     treeLights.length = 0;
     const cx = width * 0.5;
     const topY = height * 0.21;
     const bottomY = height * 0.87;
     const maxRadius = Math.min(width * 0.26, height * 0.33);
-    const rowCounts = [2, 3, 4, 5, 6, 7, 8, 9, 10, 10, 11]; // Suma = 75
+    const totalLights = window.TEAM_COLORS.length * LIGHTS_PER_COLOR;
 
-    let globalIdx = 0;
-    rowCounts.forEach((countInRow, rowIdx) => {
-      const t = (rowIdx + 0.75) / (rowCounts.length + 0.4);
-      const baseY = topY + t * (bottomY - topY);
-      const halfW = t * maxRadius * 0.86;
+    const placed = [];
+    let minDist = Math.min(width, height) * 0.044;
 
-      for (let col = 0; col < countInRow; col++) {
-        const u = countInRow === 1 ? 0 : (col / (countInRow - 1)) * 2 - 1; // -1 .. +1
-        const x = cx + u * halfW;
-        // Ligero arco festivo hacia abajo en el centro de cada fila
-        const y = baseY + (1 - u * u) * 10;
+    for (let i = 0; i < totalLights; i++) {
+      let bestCandidate = null;
+      let localMinDist = minDist;
 
-        const colorObj = window.TEAM_COLORS[globalIdx % window.TEAM_COLORS.length];
-        const indexInColor = Math.floor(globalIdx / window.TEAM_COLORS.length);
+      for (let attempt = 0; attempt < 90; attempt++) {
+        if (attempt === 45) localMinDist *= 0.78;
+        if (attempt === 70) localMinDist *= 0.75;
 
-        treeLights.push({
-          x,
-          y,
-          yNorm: t,
-          color: colorObj.key,
-          hex: colorObj.hex,
-          rgb: colorObj.rgb,
-          orderInColor: indexInColor, // 0..14
-          lit: 0,
-          size: 5.2 + (globalIdx % 2) * 0.9,
-          pulsePhase: Math.random() * Math.PI * 2
-        });
-        globalIdx += 1;
+        // Muestreo uniforme en área del triángulo (raíz cuadrada en t)
+        const t = 0.08 + Math.sqrt(Math.random()) * 0.88;
+        const y = topY + t * (bottomY - topY);
+        const halfW = t * maxRadius * 0.82;
+        const x = cx + (Math.random() * 2 - 1) * halfW;
+
+        let ok = true;
+        for (const p of placed) {
+          const dx = p.x - x;
+          const dy = p.y - y;
+          if (dx * dx + dy * dy < localMinDist * localMinDist) {
+            ok = false;
+            break;
+          }
+        }
+        if (ok || attempt === 89) {
+          bestCandidate = { x, y, t };
+          if (ok) break;
+        }
       }
+      placed.push(bestCandidate);
+    }
+
+    // Mezclar colores aleatoriamente manteniendo exactamente 15 por color
+    const colorPool = [];
+    for (let i = 0; i < totalLights; i++) {
+      colorPool.push({
+        colorObj: window.TEAM_COLORS[i % window.TEAM_COLORS.length],
+        orderInColor: Math.floor(i / window.TEAM_COLORS.length)
+      });
+    }
+    for (let i = colorPool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [colorPool[i], colorPool[j]] = [colorPool[j], colorPool[i]];
+    }
+
+    placed.forEach((pt, idx) => {
+      const { colorObj, orderInColor } = colorPool[idx];
+      treeLights.push({
+        x: pt.x,
+        y: pt.y,
+        yNorm: pt.t,
+        color: colorObj.key,
+        hex: colorObj.hex,
+        rgb: colorObj.rgb,
+        orderInColor,
+        lit: 0,
+        size: 3.1 + Math.random() * 1.1,
+        pulsePhase: Math.random() * Math.PI * 2
+      });
     });
 
     buildConstellationTargets();
@@ -487,13 +519,13 @@
       }
 
       const flashBoost = teamFlash[light.color] || 0;
-      const twinkle = phase === "finale" ? Math.sin(light.pulsePhase) * 3.5 : Math.sin(light.pulsePhase) * 1.0;
-      const glowRadius = 8 + light.lit * 20 + twinkle + flashBoost * 16 + heartbeatBoost * 18;
-      const alpha = Math.min(1, 0.22 + light.lit * 0.78 + flashBoost * 0.3);
+      const twinkle = phase === "finale" ? Math.sin(light.pulsePhase) * 2.0 : Math.sin(light.pulsePhase) * 0.7;
+      const glowRadius = 5 + light.lit * 11 + twinkle + flashBoost * 10 + heartbeatBoost * 12;
+      const alpha = Math.min(0.85, 0.18 + light.lit * 0.62 + flashBoost * 0.25);
 
       const grad = ctx.createRadialGradient(light.x, light.y, 0.5, light.x, light.y, glowRadius);
       grad.addColorStop(0, `rgba(255, 255, 255, ${alpha})`);
-      grad.addColorStop(0.32, `rgba(${light.rgb}, ${alpha})`);
+      grad.addColorStop(0.35, `rgba(${light.rgb}, ${alpha * 0.9})`);
       grad.addColorStop(1, `rgba(${light.rgb}, 0)`);
 
       ctx.fillStyle = grad;
@@ -501,14 +533,14 @@
       ctx.arc(light.x, light.y, glowRadius, 0, Math.PI * 2);
       ctx.fill();
 
-      const r = light.size + light.lit * 2.4 + flashBoost * 2.5;
+      const r = light.size + light.lit * 1.2 + flashBoost * 1.5;
       ctx.fillStyle = light.lit > 0.45 ? light.hex : `rgba(${light.rgb}, 0.24)`;
       ctx.beginPath();
       ctx.arc(light.x, light.y, r, 0, Math.PI * 2);
       ctx.fill();
 
       if (light.lit > 0.5) {
-        ctx.fillStyle = "rgba(255, 255, 255, 0.78)";
+        ctx.fillStyle = "rgba(255, 255, 255, 0.8)";
         ctx.beginPath();
         ctx.arc(light.x - r * 0.3, light.y - r * 0.3, r * 0.28, 0, Math.PI * 2);
         ctx.fill();

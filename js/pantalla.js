@@ -22,6 +22,12 @@
   mountainImg.onload = () => { mountainLoaded = true; };
   mountainImg.src = "assets/bg/cordillera-rinconada.png";
 
+  // Asset opcional de árbol personalizado (si existe assets/arbol-navidad.png reemplaza al pino procedural)
+  const customTreeImg = new Image();
+  let customTreeLoaded = false;
+  customTreeImg.onload = () => { customTreeLoaded = true; };
+  customTreeImg.src = "assets/arbol-navidad.png";
+
   // --------------------------------------------------------------------------
   // 1. Audio Engine (Web Audio API)
   // --------------------------------------------------------------------------
@@ -158,19 +164,21 @@
     const pts = methanexLogoPoints;
     if (pts.length === 0) return;
 
-    const halfWidth = Math.min(width * 0.27, 270);
-    const centerY = height * 0.105;
+    const halfWidth = Math.min(width * 0.42, 490);
+    const centerY = height * 0.48;
 
     for (let i = 0; i < pts.length; i++) {
       const p = pts[i];
       const tx = width * 0.5 + p.nx * halfWidth;
       const ty = centerY + p.ny * halfWidth;
+      const cObj = window.TEAM_COLORS[(i * 7 + Math.floor(Math.random() * 5)) % window.TEAM_COLORS.length];
       constellationStars.push({
-        x: width * 0.5 + (Math.random() - 0.5) * 180,
-        y: height * 0.26 + (Math.random() - 0.5) * 80,
+        x: width * 0.5 + (Math.random() - 0.5) * 260,
+        y: height * 0.5 + (Math.random() - 0.5) * 180,
         tx,
         ty,
-        r: 0.75 + Math.random() * 0.55,
+        rgb: cObj.rgb,
+        r: 1.15 + Math.random() * 0.85,
         phase: Math.random() * Math.PI * 2
       });
     }
@@ -377,6 +385,14 @@
     ctx.ellipse(cx, bottomY + 34, maxR * 1.25, 26, 0, 0, Math.PI * 2);
     ctx.fill();
 
+    if (customTreeLoaded) {
+      const treeH = (bottomY - topY) + 38;
+      const aspect = customTreeImg.naturalWidth / Math.max(1, customTreeImg.naturalHeight);
+      const treeW = treeH * aspect;
+      ctx.drawImage(customTreeImg, cx - treeW * 0.5, topY - 4, treeW, treeH);
+      return;
+    }
+
     const trunkGrad = ctx.createLinearGradient(cx - 22, bottomY, cx + 22, bottomY);
     trunkGrad.addColorStop(0, "#1f120b");
     trunkGrad.addColorStop(0.5, "#3d2416");
@@ -578,7 +594,7 @@
       starIgnitionProgress = Math.min(1, starIgnitionProgress + 0.035);
       spawnStarFireParticles(starX, starY);
 
-      if (!bannerShownForFinale && finaleElapsed >= 2500) {
+      if (!bannerShownForFinale && finaleElapsed >= 5550) {
         bannerShownForFinale = true;
         finaleBanner.classList.remove("is-hidden", "is-fading-out");
         if (bannerHideTimer) clearTimeout(bannerHideTimer);
@@ -603,38 +619,38 @@
       starIgnitionProgress = Math.max(0, starIgnitionProgress - 0.05);
     }
 
-    // Réplica fiel del logo Methanex en puntitos estrella (aparece una sola vez y se desvanece)
-    if (isPostImpact && finaleElapsed <= 8250) {
-      const fadeIn = Math.min(1, (finaleElapsed - 1750) / 1000);
-      const fadeOut = finaleElapsed > 7000 ? Math.max(0, 1 - (finaleElapsed - 7000) / 1250) : 1;
+    // Logo gigante de Methanex en puntitos estrella de los 5 colores (aparece ~3s antes del cartel final)
+    if (isPostImpact && finaleElapsed <= 5450) {
+      const fadeIn = Math.min(1, (finaleElapsed - 1750) / 700);
+      const fadeOut = finaleElapsed > 4750 ? Math.max(0, 1 - (finaleElapsed - 4750) / 700) : 1;
       const cFade = fadeIn * fadeOut;
 
       ctx.save();
       ctx.globalCompositeOperation = "lighter";
       for (const cs of constellationStars) {
-        cs.x += (cs.tx - cs.x) * 0.11;
-        cs.y += (cs.ty - cs.y) * 0.11;
-        cs.phase += 0.08;
+        cs.x += (cs.tx - cs.x) * 0.14;
+        cs.y += (cs.ty - cs.y) * 0.14;
+        cs.phase += 0.09;
         const tw = 0.72 + 0.28 * Math.sin(cs.phase);
         const a = cFade * tw;
 
-        // Halo suave
-        ctx.fillStyle = `rgba(255, 215, 130, ${a * 0.22})`;
+        // Halo del color de la esfera
+        ctx.fillStyle = `rgba(${cs.rgb}, ${a * 0.42})`;
         ctx.beginPath();
-        ctx.arc(cs.x, cs.y, cs.r * 2.1, 0, Math.PI * 2);
+        ctx.arc(cs.x, cs.y, cs.r * 2.7, 0, Math.PI * 2);
         ctx.fill();
 
-        // Núcleo nítido de estrella
-        ctx.fillStyle = `rgba(255, 255, 245, ${a})`;
+        // Núcleo blanco brillante de estrella
+        ctx.fillStyle = `rgba(255, 255, 255, ${a})`;
         ctx.beginPath();
-        ctx.arc(cs.x, cs.y, cs.r * 0.82, 0, Math.PI * 2);
+        ctx.arc(cs.x, cs.y, cs.r * 0.9, 0, Math.PI * 2);
         ctx.fill();
 
         // Destello en cruz de 4 puntas en estrellas brillantes
-        if (tw > 0.92) {
-          const spike = cs.r * 2.6;
-          ctx.strokeStyle = `rgba(255, 245, 200, ${a * 0.55})`;
-          ctx.lineWidth = 0.65;
+        if (tw > 0.91) {
+          const spike = cs.r * 3.1;
+          ctx.strokeStyle = `rgba(${cs.rgb}, ${a * 0.75})`;
+          ctx.lineWidth = 0.8;
           ctx.beginPath();
           ctx.moveTo(cs.x - spike, cs.y);
           ctx.lineTo(cs.x + spike, cs.y);

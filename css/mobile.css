@@ -1249,4 +1249,79 @@ body.mobile-body {
   filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.5));
 }
 
+/* ==========================================================================
+   Esfera Holográfica + Sobrecarga Festiva (A + C)
+   ========================================================================== */
+.tap-sphere-btn::before {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 0deg,
+    rgba(255, 255, 255, 0.0),
+    rgba(0, 245, 255, 0.55),
+    rgba(255, 215, 102, 0.65),
+    rgba(255, 80, 180, 0.55),
+    rgba(130, 255, 160, 0.55),
+    rgba(255, 255, 255, 0.0)
+  );
+  mix-blend-mode: screen;
+  opacity: 0.25;
+  pointer-events: none;
+  animation: holoSpin 5s linear infinite;
+  transition: opacity 0.2s ease;
+}
+
+.tap-sphere-btn.is-active-game::before {
+  opacity: 0.65;
+  animation: holoSpin 2.4s linear infinite;
+}
+
+.tap-sphere-btn.is-overdrive::before {
+  opacity: 0.98;
+  animation: holoSpin 1.05s linear infinite;
+}
+
+.tap-sphere-btn::after {
+  content: "";
+  position: absolute;
+  inset: 8px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 68% 72%, rgba(255, 255, 255, 0.35), transparent 55%);
+  mix-blend-mode: overlay;
+  pointer-events: none;
+  opacity: 0.5;
+}
+
+.tap-sphere-btn.is-tapped {
+  transform: scale(0.89);
+  filter: brightness(1.38) saturate(1.25);
+  box-shadow:
+    0 0 65px rgba(var(--team-rgb), 1),
+    0 0 120px rgba(255, 255, 255, 0.45),
+    inset 0 0 28px rgba(255, 255, 255, 0.65);
+}
+
+.tap-sphere-btn.is-overdrive {
+  box-shadow:
+    0 0 70px rgba(var(--team-rgb), 0.95),
+    0 0 130px rgba(255, 215, 102, 0.55),
+    inset 0 0 24px rgba(255, 255, 255, 0.45);
+}
+
+@keyframes holoSpin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.xmas-stage-card.is-holo-flash {
+  box-shadow:
+    0 0 55px rgba(var(--team-rgb), 0.72),
+    0 0 100px rgba(255, 215, 102, 0.35),
+    inset 0 0 40px rgba(var(--team-rgb), 0.38) !important;
+  border-color: rgba(255, 255, 255, 0.85) !important;
+}
+
+
 

@@ -912,18 +912,24 @@ body.is-hud-hidden .hud-controls {
 
 .finale-banner {
   position: fixed;
-  top: 56%;
+  top: 58%;
   left: 50%;
   transform: translate(-50%, -50%);
   z-index: 20;
   text-align: center;
-  padding: 26px 46px;
+  padding: 28px 52px;
   border-radius: 30px;
   background: rgba(6, 16, 12, 0.78);
-  border: 2px solid rgba(255, 209, 102, 0.65);
-  box-shadow: 0 0 80px rgba(255, 165, 40, 0.45);
-  backdrop-filter: blur(10px);
+  border: 2px solid rgba(255, 209, 102, 0.78);
+  box-shadow: 0 0 90px rgba(255, 165, 40, 0.52), inset 0 0 28px rgba(255, 209, 102, 0.16);
+  backdrop-filter: blur(12px);
   pointer-events: none;
+  animation: finaleBannerIn 1.1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes finaleBannerIn {
+  0% { opacity: 0; transform: translate(-50%, -44%) scale(0.86); }
+  100% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
 }
 
 .finale-banner.is-hidden {
@@ -931,8 +937,9 @@ body.is-hud-hidden .hud-controls {
 }
 
 .finale-eyebrow {
-  font-size: 0.85rem;
-  letter-spacing: 0.26em;
+  font-family: var(--font-display);
+  font-size: 0.9rem;
+  letter-spacing: 0.28em;
   color: #FFD166;
   margin-bottom: 8px;
 }
@@ -940,16 +947,58 @@ body.is-hud-hidden .hud-controls {
 .finale-title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(2.6rem, 5.5vw, 4.8rem);
-  font-weight: 900;
-  letter-spacing: 0.12em;
+  font-size: clamp(2.8rem, 5.8vw, 5rem);
+  font-weight: 800;
+  letter-spacing: 0.1em;
   color: #ffffff;
-  text-shadow: 0 0 36px rgba(255, 209, 102, 0.85), 0 0 70px rgba(230, 57, 70, 0.65);
+  text-shadow: 0 0 38px rgba(255, 209, 102, 0.9), 0 0 75px rgba(230, 57, 70, 0.65);
 }
 
 .finale-subtitle {
   margin: 10px 0 0;
-  font-size: 1.15rem;
-  color: rgba(255, 255, 255, 0.9);
+  font-family: var(--font-serif);
+  font-size: 1.35rem;
+  font-style: italic;
+  color: rgba(255, 255, 255, 0.92);
 }
+
+.stage-qr-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(3, 8, 18, 0.72);
+  backdrop-filter: blur(8px);
+}
+
+.stage-qr-overlay.is-hidden {
+  display: none;
+}
+
+.stage-qr-card {
+  padding: 28px 34px;
+  border-radius: 28px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  text-align: center;
+  max-width: 340px;
+}
+
+.stage-qr-card h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  letter-spacing: 0.08em;
+  color: #FFD166;
+}
+
+.qr-key-tip {
+  font-size: 0.85rem;
+  color: rgba(255, 255, 255, 0.72);
+}
+
 

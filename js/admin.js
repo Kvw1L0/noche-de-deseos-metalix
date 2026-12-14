@@ -19,9 +19,13 @@
   const startCompetitionBtn = document.getElementById("startCompetitionBtn");
   const forceFinaleBtn = document.getElementById("forceFinaleBtn");
   const fireworksBtn = document.getElementById("fireworksBtn");
+  const simulateCrowdBtn = document.getElementById("simulateCrowdBtn");
   const resetRoundBtn = document.getElementById("resetRoundBtn");
   const tapsPerPlayerSelect = document.getElementById("tapsPerPlayerSelect");
   const adminTeamsList = document.getElementById("adminTeamsList");
+  const adminQrImg = document.getElementById("adminQrImg");
+  const adminQrUrl = document.getElementById("adminQrUrl");
+  const copyQrUrlBtn = document.getElementById("copyQrUrlBtn");
 
   const PHASE_LABELS = {
     lobby: "Lobby (Inscripción)",
@@ -31,6 +35,24 @@
   };
 
   let latestState = null;
+  let simTimer = null;
+
+  function initAdminQR() {
+    const joinUrl = window.location.href.replace(/admin\.html.*$/i, "index.html");
+    if (adminQrUrl) adminQrUrl.textContent = joinUrl;
+    if (adminQrImg) {
+      adminQrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&margin=4&data=${encodeURIComponent(joinUrl)}`;
+    }
+    copyQrUrlBtn?.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(joinUrl);
+        copyQrUrlBtn.textContent = "✓ Enlace Copiado";
+        setTimeout(() => { copyQrUrlBtn.textContent = "📋 Copiar Enlace"; }, 2000);
+      } catch {
+        window.NDModal.alert(joinUrl, "Enlace para Participantes");
+      }
+    });
+  }
 
   function getTeamCounts(playersObj) {
     const counts = {};
@@ -140,6 +162,27 @@
     window.MetalixDB.triggerFireworks();
   });
 
+  simulateCrowdBtn.addEventListener("click", async () => {
+    simulateCrowdBtn.disabled = true;
+    simulateCrowdBtn.textContent = "⏳ Inscribiendo 50...";
+    for (let i = 0; i < 50; i++) {
+      await window.MetalixDB.joinPlayer();
+    }
+    simulateCrowdBtn.textContent = "✓ 50 Simulados";
+    if (!simTimer) {
+      simTimer = setInterval(() => {
+        if (latestState?.game?.phase === "playing") {
+          window.TEAM_COLORS.forEach((c) => {
+            if (!latestState.teams?.[c.key]?.completedAt) {
+              const burst = 3 + Math.floor(Math.random() * 8);
+              window.MetalixDB.addTeamTaps(c.key, burst);
+            }
+          });
+        }
+      }, 280);
+    }
+  });
+
   resetRoundBtn.addEventListener("click", async () => {
     const ok = await window.NDModal.confirm({
       title: "Nueva Ronda",
@@ -150,9 +193,18 @@
       confirmLabel: "Reiniciar Ronda",
       cancelLabel: "Cancelar"
     });
-    if (ok) await window.MetalixDB.resetRound();
+    if (ok) {
+      if (simTimer) {
+        clearInterval(simTimer);
+        simTimer = null;
+      }
+      simulateCrowdBtn.disabled = false;
+      simulateCrowdBtn.textContent = "⚡ Simular Público (50)";
+      await window.MetalixDB.resetRound();
+    }
   });
 
+  initAdminQR();
   window.MetalixDB.init().then(({ isDemoMode }) => {
     connectionBadge.classList.add(isDemoMode ? "is-demo" : "is-live");
     connectionLabel.textContent = isDemoMode ? "Modo Demo Local" : "Firebase En Vivo";

@@ -12,6 +12,15 @@
   const stageCountdown = document.getElementById("stageCountdown");
   const stageCountdownNum = document.getElementById("stageCountdownNum");
   const finaleBanner = document.getElementById("finaleBanner");
+  const stageQrOverlay = document.getElementById("stageQrOverlay");
+  const stageQrImg = document.getElementById("stageQrImg");
+  const stageQrUrl = document.getElementById("stageQrUrl");
+
+  // Cargar silueta de Cordillera Rinconada para fondo cinematográfico
+  const mountainImg = new Image();
+  let mountainLoaded = false;
+  mountainImg.onload = () => { mountainLoaded = true; };
+  mountainImg.src = "assets/bg/cordillera-rinconada.png";
 
   // --------------------------------------------------------------------------
   // 1. Audio Engine (Web Audio API)
@@ -66,9 +75,9 @@
     }
 
     playFinaleFanfare() {
-      const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98];
+      const notes = [392.0, 523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98];
       notes.forEach((f, idx) => {
-        setTimeout(() => this.playTone(f, 0.75, "triangle", 0.16), idx * 110);
+        setTimeout(() => this.playTone(f, 0.85, "triangle", 0.16), idx * 120);
       });
     }
   }
@@ -76,7 +85,7 @@
   const sound = new SoundEngine();
 
   // --------------------------------------------------------------------------
-  // 2. Estado de Juego y Geometría del Árbol
+  // 2. Estado de Juego, Geometría del Árbol y Constelación "METHANEX"
   // --------------------------------------------------------------------------
   let width = 0;
   let height = 0;
@@ -85,15 +94,65 @@
   let finaleTransitionTriggered = false;
   let starIgnitionProgress = 0;
   let prevPhase = "lobby";
+  let finaleStartMs = 0;
+  let bannerShownForFinale = false;
 
   const snowFlakes = [];
   const bgStars = [];
-  const treeLights = []; // 180 luces (36 por cada uno de los 5 colores)
+  const treeLights = []; // 180 luces (36 por color)
   const fireworks = [];
   const fireParticles = [];
-  const energyBeams = [];
+  const spiralBeams = [];
+  const constellationStars = [];
+  const teamFlash = { gold: 0, red: 0, green: 0, purple: 0, cyan: 0 };
 
   const LIGHTS_PER_COLOR = 36;
+
+  function buildConstellationTargets() {
+    constellationStars.length = 0;
+    const off = document.createElement("canvas");
+    const cw = 640;
+    const ch = 120;
+    off.width = cw;
+    off.height = ch;
+    const octx = off.getContext("2d");
+    octx.fillStyle = "#ffffff";
+    octx.font = "800 72px Cinzel, Georgia, serif";
+    octx.textAlign = "center";
+    octx.textBaseline = "middle";
+    octx.fillText("METHANEX", cw / 2, ch / 2);
+
+    const imgData = octx.getImageData(0, 0, cw, ch).data;
+    const points = [];
+    const step = 6;
+    for (let y = 0; y < ch; y += step) {
+      for (let x = 0; x < cw; x += step) {
+        const alpha = imgData[(y * cw + x) * 4 + 3];
+        if (alpha > 140) {
+          points.push({ x: x - cw / 2, y: y - ch / 2 });
+        }
+      }
+    }
+
+    // Limitar a ~220 puntos para rendimiento óptimo
+    const stride = Math.max(1, Math.floor(points.length / 220));
+    const targetScale = Math.min(1.05, width / 820);
+    const centerY = height * 0.095;
+
+    for (let i = 0; i < points.length; i += stride) {
+      const p = points[i];
+      const tx = width * 0.5 + p.x * targetScale;
+      const ty = centerY + p.y * targetScale * 0.85;
+      constellationStars.push({
+        x: width * 0.5 + (Math.random() - 0.5) * 140,
+        y: height * 0.25 + (Math.random() - 0.5) * 80,
+        tx,
+        ty,
+        r: 1.6 + Math.random() * 1.8,
+        phase: Math.random() * Math.PI * 2
+      });
+    }
+  }
 
   function buildSceneGeometry() {
     width = canvas.width = window.innerWidth;
@@ -122,22 +181,19 @@
       });
     }
 
-    // Construir 180 luces densamente pobladas sobre todo el árbol
     treeLights.length = 0;
     const cx = width * 0.5;
-    const topY = height * 0.14;
-    const bottomY = height * 0.84;
+    const topY = height * 0.16;
+    const bottomY = height * 0.85;
     const maxRadius = Math.min(width * 0.27, height * 0.34);
-
     const totalLights = window.TEAM_COLORS.length * LIGHTS_PER_COLOR;
 
     for (let i = 0; i < totalLights; i++) {
-      // Distribución ponderada hacia la base (raíz cuadrada) para densidad uniforme en el cono
       const u = (i + 0.5) / totalLights;
       const t = Math.pow(u, 0.78);
       const y = topY + t * (bottomY - topY);
       const halfW = t * maxRadius * 0.92;
-      const goldenAngle = i * 2.3999632; // Espiral áurea para cobertura natural sin huecos
+      const goldenAngle = i * 2.3999632;
       const radialSpread = Math.sin(goldenAngle) * (0.35 + 0.65 * Math.cos(i * 0.7));
       const x = cx + radialSpread * halfW;
 
@@ -147,36 +203,39 @@
       treeLights.push({
         x,
         y,
+        yNorm: t,
         color: colorObj.key,
         hex: colorObj.hex,
         rgb: colorObj.rgb,
-        orderInColor: indexInColor, // 0..35
+        orderInColor: indexInColor,
         lit: 0,
         size: 4.2 + (i % 3) * 1.1,
         pulsePhase: Math.random() * Math.PI * 2
       });
     }
+
+    buildConstellationTargets();
   }
 
   window.addEventListener("resize", buildSceneGeometry);
   buildSceneGeometry();
 
   // --------------------------------------------------------------------------
-  // 3. Efectos de Fuego, Chispas y Fuegos Artificiales
+  // 3. Efectos de Fuego, Aurora Boreal, Espirales y Fuegos Artificiales
   // --------------------------------------------------------------------------
   function spawnFirework(x, y, rgb) {
-    const count = 54;
+    const count = 56;
     for (let i = 0; i < count; i++) {
       const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.2;
-      const speed = 2.4 + Math.random() * 6.0;
+      const speed = 2.4 + Math.random() * 6.2;
       fireworks.push({
         x,
         y,
         vx: Math.cos(angle) * speed,
         vy: Math.sin(angle) * speed,
         life: 1,
-        decay: 0.013 + Math.random() * 0.015,
-        r: 2 + Math.random() * 2.6,
+        decay: 0.012 + Math.random() * 0.015,
+        r: 2 + Math.random() * 2.8,
         rgb
       });
     }
@@ -184,49 +243,72 @@
 
   function spawnStarFireParticles(starX, starY) {
     const palette = ["255, 240, 170", "255, 190, 60", "255, 110, 30", "230, 57, 70"];
-    for (let i = 0; i < 7; i++) {
+    for (let i = 0; i < 8; i++) {
       const angle = -Math.PI / 2 + (Math.random() - 0.5) * 1.65;
-      const speed = 1.3 + Math.random() * 3.6;
+      const speed = 1.4 + Math.random() * 3.8;
       fireParticles.push({
         x: starX + (Math.random() - 0.5) * 28,
         y: starY + (Math.random() - 0.5) * 18,
         vx: Math.cos(angle) * speed * 0.65,
-        vy: Math.sin(angle) * speed - 0.85,
+        vy: Math.sin(angle) * speed - 0.9,
         life: 1,
         decay: 0.02 + Math.random() * 0.022,
-        r: 4.5 + Math.random() * 9.5,
+        r: 4.5 + Math.random() * 10,
         rgb: palette[Math.floor(Math.random() * palette.length)]
       });
     }
   }
 
-  function spawnEnergyBeam(colorObj) {
-    const cx = width * 0.5;
-    const starY = height * 0.125;
-    energyBeams.push({
-      x: cx + (Math.random() - 0.5) * 180,
-      y: height * 0.80,
-      targetX: cx,
-      targetY: starY,
-      progress: 0,
-      rgb: colorObj.rgb
+  function launchFinaleSpirals() {
+    spiralBeams.length = 0;
+    window.TEAM_COLORS.forEach((c, idx) => {
+      spiralBeams.push({
+        rgb: c.rgb,
+        offsetAngle: (idx * Math.PI * 2) / window.TEAM_COLORS.length,
+        progress: 0
+      });
     });
   }
 
+  function drawAuroraBorealis(now, intensity) {
+    if (intensity <= 0.02) return;
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    const t = now * 0.00055;
+    window.TEAM_COLORS.forEach((c, idx) => {
+      const yBase = height * (0.14 + idx * 0.045);
+      const grad = ctx.createLinearGradient(0, yBase - 80, 0, yBase + 90);
+      grad.addColorStop(0, `rgba(${c.rgb}, 0)`);
+      grad.addColorStop(0.5, `rgba(${c.rgb}, ${0.14 * intensity})`);
+      grad.addColorStop(1, `rgba(${c.rgb}, 0)`);
+
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(0, yBase + 80);
+      for (let x = 0; x <= width; x += 60) {
+        const wave = Math.sin(x * 0.004 + t + idx * 1.2) * 34 + Math.cos(x * 0.002 - t * 0.8) * 20;
+        ctx.lineTo(x, yBase + wave);
+      }
+      ctx.lineTo(width, yBase + 120);
+      ctx.lineTo(0, yBase + 120);
+      ctx.closePath();
+      ctx.fill();
+    });
+    ctx.restore();
+  }
+
   // --------------------------------------------------------------------------
-  // 4. Dibujo Elegante del Árbol y Renderizado 60FPS
+  // 4. Dibujo del Árbol y Renderizado 60FPS
   // --------------------------------------------------------------------------
   function drawMajesticTree(cx, topY, bottomY, maxR, phase) {
-    // Aura suave detrás del árbol
-    const treeAura = ctx.createRadialGradient(cx, (topY + bottomY) * 0.52, 20, cx, (topY + bottomY) * 0.52, maxR * 1.55);
-    treeAura.addColorStop(0, phase === "finale" ? "rgba(255, 209, 102, 0.16)" : "rgba(34, 197, 94, 0.10)");
+    const treeAura = ctx.createRadialGradient(cx, (topY + bottomY) * 0.52, 20, cx, (topY + bottomY) * 0.52, maxR * 1.6);
+    treeAura.addColorStop(0, phase === "finale" ? "rgba(255, 209, 102, 0.18)" : "rgba(34, 197, 94, 0.11)");
     treeAura.addColorStop(1, "rgba(0, 0, 0, 0)");
     ctx.fillStyle = treeAura;
     ctx.beginPath();
-    ctx.arc(cx, (topY + bottomY) * 0.52, maxR * 1.55, 0, Math.PI * 2);
+    ctx.arc(cx, (topY + bottomY) * 0.52, maxR * 1.6, 0, Math.PI * 2);
     ctx.fill();
 
-    // Base nevada sutil
     const snowBaseGrad = ctx.createRadialGradient(cx, bottomY + 34, 10, cx, bottomY + 34, maxR * 1.25);
     snowBaseGrad.addColorStop(0, "rgba(220, 240, 255, 0.18)");
     snowBaseGrad.addColorStop(1, "rgba(220, 240, 255, 0)");
@@ -235,7 +317,6 @@
     ctx.ellipse(cx, bottomY + 34, maxR * 1.25, 26, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Tronco con sombreado
     const trunkGrad = ctx.createLinearGradient(cx - 22, bottomY, cx + 22, bottomY);
     trunkGrad.addColorStop(0, "#1f120b");
     trunkGrad.addColorStop(0.5, "#3d2416");
@@ -243,7 +324,6 @@
     ctx.fillStyle = trunkGrad;
     ctx.fillRect(cx - 20, bottomY - 10, 40, 46);
 
-    // 6 capas frondosas con festoneado orgánico y nieve sutil en bordes
     const layers = 6;
     for (let l = 0; l < layers; l++) {
       const t0 = l / layers;
@@ -262,7 +342,6 @@
       ctx.moveTo(cx, yTop);
       ctx.lineTo(cx + halfW, yBot - 6);
 
-      // Festoneado de ramas inferiores
       const scallops = 5 + l;
       for (let s = scallops; s >= 1; s--) {
         const xEnd = cx - halfW + ((s - 1) / scallops) * (halfW * 2);
@@ -272,8 +351,7 @@
       ctx.closePath();
       ctx.fill();
 
-      // Borde sutil esmeralda y escarcha
-      ctx.strokeStyle = "rgba(134, 239, 172, 0.20)";
+      ctx.strokeStyle = "rgba(134, 239, 172, 0.22)";
       ctx.lineWidth = 1.5;
       ctx.stroke();
     }
@@ -301,7 +379,6 @@
   function renderFrame(now) {
     ctx.clearRect(0, 0, width, height);
 
-    // Fondo cielo nocturno
     const skyGrad = ctx.createLinearGradient(0, 0, 0, height);
     skyGrad.addColorStop(0, "#030813");
     skyGrad.addColorStop(0.55, "#06161f");
@@ -319,6 +396,25 @@
       ctx.fill();
     }
 
+    const phase = latestState?.game?.phase || "lobby";
+    const finaleElapsed = phase === "finale" ? Math.max(0, Date.now() - finaleStartMs) : 0;
+    const isPostImpact = phase === "finale" && finaleElapsed >= 1750;
+
+    // Aurora boreal tras la ignición
+    if (isPostImpact) {
+      const auroraIntensity = Math.min(1, (finaleElapsed - 1750) / 1400);
+      drawAuroraBorealis(now, auroraIntensity);
+    }
+
+    // Silueta sutil de Cordillera Rinconada en el horizonte
+    if (mountainLoaded) {
+      ctx.save();
+      ctx.globalAlpha = 0.28;
+      const mH = Math.min(height * 0.34, width * (mountainImg.height / mountainImg.width));
+      ctx.drawImage(mountainImg, 0, height - mH, width, mH);
+      ctx.restore();
+    }
+
     // Nieve cayendo
     for (const f of snowFlakes) {
       f.x += f.vx;
@@ -333,14 +429,17 @@
     }
 
     const cx = width * 0.5;
-    const topY = height * 0.13;
+    const topY = height * 0.16;
     const bottomY = height * 0.85;
     const maxR = Math.min(width * 0.27, height * 0.34);
-    const phase = latestState?.game?.phase || "lobby";
 
     drawMajesticTree(cx, topY, bottomY, maxR, phase);
 
-    // Progreso de luces por equipo (180 luces)
+    // Decaimiento de destellos de equipo ganador
+    Object.keys(teamFlash).forEach((k) => {
+      if (teamFlash[k] > 0) teamFlash[k] = Math.max(0, teamFlash[k] - 0.018);
+    });
+
     const teamProgress = getTeamProgressMap(latestState);
 
     for (const light of treeLights) {
@@ -350,9 +449,17 @@
       light.lit += (targetLit - light.lit) * 0.14;
       light.pulsePhase += 0.055;
 
+      // Efecto latido de corazón ascendente en los primeros 1.75s del finale
+      let heartbeatBoost = 0;
+      if (phase === "finale" && !isPostImpact) {
+        const wave = Math.sin((1 - light.yNorm) * 10 - finaleElapsed * 0.012);
+        heartbeatBoost = Math.max(0, wave) * 0.65;
+      }
+
+      const flashBoost = teamFlash[light.color] || 0;
       const twinkle = phase === "finale" ? Math.sin(light.pulsePhase) * 3.5 : Math.sin(light.pulsePhase) * 1.0;
-      const glowRadius = 8 + light.lit * 20 + twinkle;
-      const alpha = 0.22 + light.lit * 0.78;
+      const glowRadius = 8 + light.lit * 20 + twinkle + flashBoost * 16 + heartbeatBoost * 18;
+      const alpha = Math.min(1, 0.22 + light.lit * 0.78 + flashBoost * 0.3);
 
       const grad = ctx.createRadialGradient(light.x, light.y, 0.5, light.x, light.y, glowRadius);
       grad.addColorStop(0, `rgba(255, 255, 255, ${alpha})`);
@@ -364,52 +471,91 @@
       ctx.arc(light.x, light.y, glowRadius, 0, Math.PI * 2);
       ctx.fill();
 
-      // Esfera 3D
-      const r = light.size + light.lit * 2.4;
+      const r = light.size + light.lit * 2.4 + flashBoost * 2.5;
       ctx.fillStyle = light.lit > 0.45 ? light.hex : `rgba(${light.rgb}, 0.24)`;
       ctx.beginPath();
       ctx.arc(light.x, light.y, r, 0, Math.PI * 2);
       ctx.fill();
 
       if (light.lit > 0.5) {
-        ctx.fillStyle = "rgba(255, 255, 255, 0.75)";
+        ctx.fillStyle = "rgba(255, 255, 255, 0.78)";
         ctx.beginPath();
         ctx.arc(light.x - r * 0.3, light.y - r * 0.3, r * 0.28, 0, Math.PI * 2);
         ctx.fill();
       }
     }
 
-    // Haces de energía subiendo a la estrella
-    for (let i = energyBeams.length - 1; i >= 0; i--) {
-      const b = energyBeams[i];
-      b.progress += 0.045;
-      const curX = b.x + (b.targetX - b.x) * b.progress;
-      const curY = b.y + (b.targetY - b.y) * b.progress;
-      ctx.fillStyle = `rgba(${b.rgb}, ${1 - b.progress})`;
+    // 5 haces de luz en espiral subiendo hacia la estrella
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    for (let i = spiralBeams.length - 1; i >= 0; i--) {
+      const b = spiralBeams[i];
+      b.progress += 0.011;
+      const t = 1 - b.progress; // 1 (abajo) -> 0 (arriba)
+      const angle = b.offsetAngle + b.progress * Math.PI * 6;
+      const rad = t * maxR * 0.9;
+      const bx = cx + Math.cos(angle) * rad;
+      const by = topY + t * (bottomY - topY);
+
+      const bg = ctx.createRadialGradient(bx, by, 1, bx, by, 22);
+      bg.addColorStop(0, "#ffffff");
+      bg.addColorStop(0.4, `rgba(${b.rgb}, 0.9)`);
+      bg.addColorStop(1, `rgba(${b.rgb}, 0)`);
+      ctx.fillStyle = bg;
       ctx.beginPath();
-      ctx.arc(curX, curY, 6 * (1 - b.progress * 0.5), 0, Math.PI * 2);
+      ctx.arc(bx, by, 22, 0, Math.PI * 2);
       ctx.fill();
-      if (b.progress >= 1) energyBeams.splice(i, 1);
+
+      if (b.progress >= 1) spiralBeams.splice(i, 1);
     }
+    ctx.restore();
 
     // Estrella en la punta del árbol
     const starX = cx;
     const starY = topY - 12;
 
-    if (phase === "finale") {
-      starIgnitionProgress = Math.min(1, starIgnitionProgress + 0.025);
+    if (isPostImpact) {
+      starIgnitionProgress = Math.min(1, starIgnitionProgress + 0.035);
       spawnStarFireParticles(starX, starY);
-      if (now - lastFireworkTick > 720) {
+
+      if (!bannerShownForFinale && finaleElapsed >= 2500) {
+        bannerShownForFinale = true;
+        finaleBanner.classList.remove("is-hidden");
+      }
+
+      if (now - lastFireworkTick > 680) {
         lastFireworkTick = now;
         const c = window.TEAM_COLORS[Math.floor(Math.random() * window.TEAM_COLORS.length)];
         spawnFirework(
-          width * (0.16 + Math.random() * 0.68),
-          height * (0.12 + Math.random() * 0.36),
+          width * (0.14 + Math.random() * 0.72),
+          height * (0.12 + Math.random() * 0.38),
           c.rgb
         );
       }
-    } else {
+    } else if (phase !== "finale") {
       starIgnitionProgress = Math.max(0, starIgnitionProgress - 0.05);
+    }
+
+    // Constelación "METHANEX" con luces en el cielo
+    if (isPostImpact) {
+      const cFade = Math.min(1, (finaleElapsed - 1750) / 1100);
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      for (const cs of constellationStars) {
+        cs.x += (cs.tx - cs.x) * 0.08;
+        cs.y += (cs.ty - cs.y) * 0.08;
+        cs.phase += 0.07;
+        const tw = 0.65 + 0.35 * Math.sin(cs.phase);
+        const cg = ctx.createRadialGradient(cs.x, cs.y, 0, cs.x, cs.y, cs.r * 3.5);
+        cg.addColorStop(0, `rgba(255, 250, 220, ${cFade * tw})`);
+        cg.addColorStop(0.5, `rgba(255, 209, 102, ${cFade * 0.65 * tw})`);
+        cg.addColorStop(1, "rgba(255, 209, 102, 0)");
+        ctx.fillStyle = cg;
+        ctx.beginPath();
+        ctx.arc(cs.x, cs.y, cs.r * 3.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
     }
 
     // Partículas de fuego y fuegos artificiales
@@ -458,19 +604,19 @@
   }
 
   function drawStar(x, y, ignition, now) {
-    const outerR = 25 + ignition * 19 + (ignition > 0.1 ? Math.sin(now * 0.01) * 3 : 0);
+    const outerR = 25 + ignition * 20 + (ignition > 0.1 ? Math.sin(now * 0.01) * 3.5 : 0);
     const innerR = outerR * 0.44;
     const points = 8;
 
     if (ignition > 0.05) {
-      const halo = ctx.createRadialGradient(x, y, 4, x, y, outerR * 3.4);
-      halo.addColorStop(0, `rgba(255, 250, 200, ${0.9 * ignition})`);
-      halo.addColorStop(0.35, `rgba(255, 165, 40, ${0.65 * ignition})`);
-      halo.addColorStop(0.7, `rgba(230, 57, 70, ${0.25 * ignition})`);
+      const halo = ctx.createRadialGradient(x, y, 4, x, y, outerR * 3.6);
+      halo.addColorStop(0, `rgba(255, 250, 200, ${0.95 * ignition})`);
+      halo.addColorStop(0.35, `rgba(255, 165, 40, ${0.68 * ignition})`);
+      halo.addColorStop(0.7, `rgba(230, 57, 70, ${0.28 * ignition})`);
       halo.addColorStop(1, "rgba(230, 57, 70, 0)");
       ctx.fillStyle = halo;
       ctx.beginPath();
-      ctx.arc(x, y, outerR * 3.4, 0, Math.PI * 2);
+      ctx.arc(x, y, outerR * 3.6, 0, Math.PI * 2);
       ctx.fill();
     }
 
@@ -489,7 +635,7 @@
     if (ignition > 0.1) {
       ctx.fillStyle = "#FFF7CC";
       ctx.shadowColor = "#FF9F1C";
-      ctx.shadowBlur = 32 * ignition;
+      ctx.shadowBlur = 34 * ignition;
     } else {
       ctx.fillStyle = "rgba(255, 209, 102, 0.24)";
       ctx.strokeStyle = "rgba(255, 209, 102, 0.6)";
@@ -501,8 +647,21 @@
   }
 
   // --------------------------------------------------------------------------
-  // 5. Lógica de Competencia
+  // 5. QR con tecla Q + Lógica de Competencia
   // --------------------------------------------------------------------------
+  function setupQrShortcut() {
+    const joinUrl = window.location.href.replace(/pantalla\.html.*$/i, "index.html");
+    if (stageQrUrl) stageQrUrl.textContent = joinUrl;
+    if (stageQrImg) {
+      stageQrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=6&data=${encodeURIComponent(joinUrl)}`;
+    }
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "q" || e.key === "Q") {
+        stageQrOverlay?.classList.toggle("is-hidden");
+      }
+    });
+  }
+
   function getTeamPlayerCounts(playersObj) {
     const counts = {};
     window.TEAM_COLORS.forEach((c) => { counts[c.key] = 0; });
@@ -595,8 +754,8 @@
         completedCount += 1;
         await window.MetalixDB.markTeamCompleted(c.key, completedCount);
         sound.playTeamComplete();
+        teamFlash[c.key] = 1.0;
         spawnFirework(width * (0.25 + Math.random() * 0.5), height * 0.28, c.rgb);
-        spawnEnergyBeam(c);
       }
     }
 
@@ -620,18 +779,27 @@
 
     if (phase === "lobby") {
       finaleTransitionTriggered = false;
+      bannerShownForFinale = false;
       finaleBanner.classList.add("is-hidden");
     } else if (phase === "countdown" || phase === "playing") {
+      stageQrOverlay?.classList.add("is-hidden");
+      bannerShownForFinale = false;
       finaleBanner.classList.add("is-hidden");
     } else if (phase === "finale") {
-      finaleBanner.classList.remove("is-hidden");
       if (prevPhase !== "finale") {
+        finaleStartMs = Date.now();
+        bannerShownForFinale = false;
+        finaleBanner.classList.add("is-hidden");
+        launchFinaleSpirals();
+        buildConstellationTargets();
         sound.playFinaleFanfare();
-        window.TEAM_COLORS.forEach((c, idx) => {
-          setTimeout(() => {
-            spawnFirework(width * (0.2 + idx * 0.15), height * 0.24, c.rgb);
-          }, idx * 180);
-        });
+        setTimeout(() => {
+          window.TEAM_COLORS.forEach((c, idx) => {
+            setTimeout(() => {
+              spawnFirework(width * (0.18 + idx * 0.16), height * 0.24, c.rgb);
+            }, idx * 160);
+          });
+        }, 1750);
       }
     }
 
@@ -640,6 +808,7 @@
     checkRaceCompletion(state);
   }
 
+  setupQrShortcut();
   requestAnimationFrame(renderFrame);
 
   window.MetalixDB.init().then(() => {
@@ -653,9 +822,12 @@
         });
       } else if (cmd.type === "reset") {
         finaleTransitionTriggered = false;
+        bannerShownForFinale = false;
         starIgnitionProgress = 0;
         fireParticles.length = 0;
         fireworks.length = 0;
+        spiralBeams.length = 0;
+        finaleBanner.classList.add("is-hidden");
       }
     });
   });

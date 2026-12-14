@@ -1,0 +1,20 @@
+{
+  "rules": {
+    "methanex": {
+      ".read": true,
+      ".write": true
+    },
+    "wishes": {
+      ".read": true,
+      ".write": true
+    },
+    "settings": {
+      ".read": true,
+      ".write": true
+    },
+    "commands": {
+      ".read": true,
+      ".write": true
+    }
+  }
+}

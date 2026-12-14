@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Noche de Deseos Metalix · Control</title>
+  <link rel="stylesheet" href="css/shared.css?v=20261214a" />
+  <link rel="stylesheet" href="css/admin.css?v=20261214a" />
+</head>
+<body class="admin-body">
+  <main class="admin-container">
+    <header class="admin-header glass-panel">
+      <div class="admin-brand">
+        <span class="brand-star" style="font-size:1.6rem;">✦</span>
+        <div>
+          <h1>NOCHE DE DESEOS METALIX · Control</h1>
+        </div>
+      </div>
+
+      <div class="admin-header-right">
+        <div class="mode-switch-box">
+          <span class="mode-switch-text">
+            Audio Escenario: <span id="audioLabel">Off</span>
+          </span>
+          <label class="switch-toggle" title="Activar o desactivar sonidos en la pantalla gigante">
+            <input id="audioEnabledToggle" type="checkbox" />
+            <span class="switch-slider"></span>
+          </label>
+        </div>
+
+        <div id="connectionBadge" class="mode-badge">
+          <span class="dot"></span>
+          <span id="connectionLabel">Conectando...</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Métricas en Vivo -->
+    <section class="metrics-grid">
+      <article class="metric-card glass-panel">
+        <span class="metric-label">Participantes Inscritos</span>
+        <strong id="metricPlayers" class="metric-value">0</strong>
+      </article>
+      <article class="metric-card glass-panel is-pending">
+        <span class="metric-label">Estado Actual</span>
+        <strong id="metricPhase" class="metric-value" style="font-size:1.25rem;">Lobby</strong>
+      </article>
+      <article class="metric-card glass-panel is-approved">
+        <span class="metric-label">Luces Encendidas</span>
+        <strong id="metricCompleted" class="metric-value">0 / 5</strong>
+      </article>
+      <article class="metric-card glass-panel">
+        <span class="metric-label">Toques Totales</span>
+        <strong id="metricTaps" class="metric-value">0</strong>
+      </article>
+    </section>
+
+    <!-- Control de Competencia -->
+    <section class="stage-controls glass-panel">
+      <span class="controls-title">Control de Competencia en Pantalla Gigante</span>
+      <div class="controls-actions">
+        <button id="startCompetitionBtn" class="btn btn-emerald" type="button">
+          🚀 Iniciar Competencia (3-2-1)
+        </button>
+        <button id="forceFinaleBtn" class="btn btn-gold" type="button">
+          🌟 Encender Estrella (Gran Final)
+        </button>
+        <button id="fireworksBtn" class="btn btn-ghost" type="button">
+          🎆 Fuegos Artificiales
+        </button>
+        <button id="resetRoundBtn" class="btn btn-danger" type="button">
+          🔄 Nueva Ronda / Reiniciar
+        </button>
+      </div>
+
+      <div style="margin-top:14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+        <span style="font-size:0.85rem;color:rgba(255,255,255,0.78);">Duración / Toques por persona:</span>
+        <select id="tapsPerPlayerSelect" class="text-input" style="width:auto;padding:8px 14px;">
+          <option value="10">Rápida (10 toques/pers.)</option>
+          <option value="15" selected>Normal (15 toques/pers.)</option>
+          <option value="25">Intensa (25 toques/pers.)</option>
+        </select>
+      </div>
+    </section>
+
+    <!-- Monitor de los 5 Equipos -->
+    <section class="queue-section glass-panel">
+      <div class="queue-toolbar">
+        <h2>Monitor de Equipos (5 Colores)</h2>
+      </div>
+      <div id="adminTeamsList" class="wishes-list"></div>
+    </section>
+  </main>
+
+  <script src="js/firebase-config.js?v=20261214a"></script>
+  <script src="js/admin.js?v=20261214a"></script>
+</body>
+</html>

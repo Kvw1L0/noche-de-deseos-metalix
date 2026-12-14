@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Noche de Deseos — Muro Navideño</title>
+  <link rel="stylesheet" href="css/shared.css?v=20261205a" />
+  <link rel="stylesheet" href="css/pantalla.css?v=20261205a" />
+</head>
+<body class="pantalla-body muro-body">
+  <canvas id="stageCanvas"></canvas>
+
+  <div id="milestoneBanner" class="milestone-banner" aria-live="polite"></div>
+
+  <!-- Recuadro(s) Inferiores: Nombre y Deseo al integrarse cada luz en el árbol -->
+  <div class="wish-spotlight-container" aria-live="polite">
+    <div id="floatingReactionsLayer" class="floating-reactions-layer" aria-hidden="true"></div>
+    <div id="spotlightBatchGrid" class="spotlight-batch-grid"></div>
+  </div>
+
+  <!-- Gran Mensaje Final (Post-Clímax Navideño) -->
+  <div id="finaleOverlay" class="finale-overlay is-hidden" aria-live="polite">
+    <div class="finale-card">
+      <p id="finaleSubline" class="finale-subline"></p>
+      <div class="finale-divider" aria-hidden="true"></div>
+      <h2 id="finaleThanks" class="finale-thanks">✦ ¡Feliz Navidad! ✦</h2>
+    </div>
+  </div>
+
+  <!-- HUD Discreto de Salón (Audio + QR) -->
+  <div class="stage-hud">
+    <header class="hud-top">
+      <div class="hud-brand">
+        <h1 class="hud-title"><span>✦</span> Noche de Deseos</h1>
+        <div class="hud-controls">
+          <div id="connectionBadge" class="mode-badge">
+            <span class="dot"></span>
+            <span id="connectionLabel">Conectando...</span>
+          </div>
+          <button id="audioToggleBtn" class="audio-btn" type="button">
+            <span id="audioIcon">🔇</span>
+            <span id="audioLabel">Activar Audio</span>
+          </button>
+        </div>
+      </div>
+
+      <aside class="thermometer-card glass-panel">
+        <div class="thermo-header">
+          <span class="thermo-label">Espíritu Navideño</span>
+          <span id="wishTotalCount" class="thermo-count">0</span>
+        </div>
+        <div class="thermo-bar-bg">
+          <div id="thermoBarFill" class="thermo-bar-fill"></div>
+        </div>
+        <div id="colorBreakdownBar" class="thermo-breakdown" title="Colores del árbol"></div>
+        <div class="thermo-milestone">
+          <span id="thermoNextText">Próximos fuegos: 10 deseos</span>
+          <span id="thermoPercent">0%</span>
+        </div>
+      </aside>
+    </header>
+
+    <footer class="hud-bottom">
+      <div class="qr-card glass-panel">
+        <div id="qrCodeBox" class="qr-box"></div>
+        <div class="qr-copy">
+          <strong>Escanea y envía tu deseo</strong>
+          <span>Enciende tu luz en el árbol de Navidad</span>
+        </div>
+      </div>
+
+      <div class="stage-brand-pill stage-brand-pill-inline">
+        <img src="assets/logo-methanex.png" alt="Methanex - the power of agility" />
+      </div>
+    </footer>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="js/firebase-config.js?v=20261205a"></script>
+  <script src="js/pantalla.js?v=20261205a"></script>
+</body>
+</html>

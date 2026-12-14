@@ -131,6 +131,8 @@
       let minX = c.width, maxX = 0, minY = c.height, maxY = 0;
       for (let y = 0; y < c.height; y += 5) {
         for (let x = 0; x < c.width; x += 5) {
+          // Excluir la frase inferior "the power of agility" manteniendo intacto el isotipo derecho
+          if (x < c.width * 0.61 && y > c.height * 0.66) continue;
           const i = (y * c.width + x) * 4;
           const a = imgData[i + 3];
           if (a > 125) {

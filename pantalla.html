@@ -3,42 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Noche de Deseos Metalix — Pantalla Gigante</title>
-  <link rel="stylesheet" href="css/shared.css?v=20261214a" />
-  <link rel="stylesheet" href="css/pantalla.css?v=20261214a" />
+  <title>Noche de Deseos Methanex — Árbol de Navidad</title>
+  <link rel="stylesheet" href="css/shared.css?v=20261214b" />
+  <link rel="stylesheet" href="css/pantalla.css?v=20261214b" />
 </head>
 <body class="pantalla-body">
   <canvas id="stageCanvas"></canvas>
-
-  <!-- Header Superior -->
-  <header class="metalix-stage-header">
-    <div class="stage-title-badge glass-panel">
-      <span class="brand-star">✦</span>
-      <div>
-        <h1>NOCHE DE DESEOS <span>METALIX</span></h1>
-        <p id="stageSubtitle">Escanea el código QR para recibir tu esfera</p>
-      </div>
-    </div>
-    <div class="stage-players-badge glass-panel">
-      <span class="players-count-num" id="totalPlayersNum">0</span>
-      <span class="players-count-label">Participantes</span>
-    </div>
-  </header>
-
-  <!-- Panel Izquierdo: QR en Lobby -->
-  <aside id="qrLobbyCard" class="qr-lobby-card glass-panel">
-    <h3>Únete con tu celular</h3>
-    <div class="qr-frame">
-      <img id="qrCodeImg" alt="Código QR para unirse" />
-    </div>
-    <p class="qr-url-hint" id="qrUrlHint"></p>
-  </aside>
-
-  <!-- Panel Derecho: Marcador de los 5 Equipos -->
-  <aside class="teams-hud glass-panel" id="teamsHud">
-    <h3>Equipos de Luz</h3>
-    <div id="teamsHudList" class="teams-hud-list"></div>
-  </aside>
 
   <!-- Cuenta Regresiva Central -->
   <div id="stageCountdown" class="stage-countdown is-hidden">
@@ -48,8 +18,8 @@
 
   <!-- Banner Gran Final -->
   <div id="finaleBanner" class="finale-banner is-hidden">
-    <div class="finale-eyebrow">✦ METHANEX · NOCHE DE DESEOS METALIX ✦</div>
-    <h2 class="finale-title">¡FELIZ NAVIDAD!</h2>
+    <div class="finale-eyebrow">✦ METHANEX · NOCHE DE DESEOS ✦</div>
+    <h2 class="finale-title">¡Feliz Navidad!</h2>
     <p class="finale-subtitle">Juntos encendimos la estrella con la luz de cada equipo</p>
   </div>
 
@@ -60,7 +30,7 @@
     </div>
   </div>
 
-  <script src="js/firebase-config.js?v=20261214a"></script>
-  <script src="js/pantalla.js?v=20261214a"></script>
+  <script src="js/firebase-config.js?v=20261214b"></script>
+  <script src="js/pantalla.js?v=20261214b"></script>
 </body>
 </html>

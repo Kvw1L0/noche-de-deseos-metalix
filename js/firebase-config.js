@@ -54,7 +54,7 @@ const TEAM_COLOR_MAP = Object.fromEntries(TEAM_COLORS.map((c) => [c.key, c]));
     return backdrop;
   }
 
-  function showModal({ title = "Noche de Deseos Metalix", message = "", icon = "✦", variant = "default", bodyHtml = "", buttons = [] }) {
+  function showModal({ title = "Noche de Deseos Methanex", message = "", icon = "✦", variant = "default", bodyHtml = "", buttons = [] }) {
     return new Promise((resolve) => {
       const el = ensureModalDOM();
       const iconEl = el.querySelector("#ndModalIcon");

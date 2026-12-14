@@ -5,10 +5,14 @@
 @import url('https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@600;700;800&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&display=swap');
 
 :root {
-  /* Color Palette — Noche de Deseos (Navidad Verde / Rojo / Dorado) */
-  --bg-night-top: #060B19;
-  --bg-night-bottom: #0B1F1A;
-  --bg-gradient: linear-gradient(155deg, var(--bg-night-top) 0%, #08131E 52%, var(--bg-night-bottom) 100%);
+  /* Color Palette — Sobrio Navideño (Bosque Nocturno / Champaña / Terracota) */
+  --bg-night-top: #07120E;
+  --bg-night-bottom: #111A15;
+  --bg-gradient:
+    radial-gradient(circle at 20% 15%, rgba(22, 91, 58, 0.22), transparent 52%),
+    radial-gradient(circle at 82% 85%, rgba(214, 58, 47, 0.12), transparent 48%),
+    radial-gradient(circle at 50% 45%, rgba(234, 179, 8, 0.06), transparent 60%),
+    linear-gradient(160deg, #07120E 0%, #0C1E17 52%, #131814 100%);
 
   --gold: #FFD166;
   --gold-bright: #FFE699;

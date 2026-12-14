@@ -936,33 +936,35 @@ body.is-hud-hidden .hud-controls {
   transform: translate(-50%, -54%) scale(0.95);
 }
 
+.finale-has-img-frame {
+  padding: 44px 54px !important;
+  border: none !important;
+  background: radial-gradient(circle at 50% 45%, rgba(12, 30, 22, 0.94), rgba(7, 16, 12, 0.96)) !important;
+}
+
+.finale-img-frame {
+  position: absolute;
+  inset: 4px;
+  width: calc(100% - 8px);
+  height: calc(100% - 8px);
+  object-fit: fill;
+  pointer-events: none;
+  z-index: 3;
+  filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.65));
+}
+
 .finale-inner-frame {
-  padding: 26px 52px;
-  border-radius: 22px;
-  border: 1.5px dashed rgba(255, 209, 102, 0.55);
-  box-shadow: inset 0 0 24px rgba(34, 197, 94, 0.14);
+  position: relative;
+  z-index: 2;
+  padding: 20px 36px;
 }
 
-.finale-holly-corner {
-  position: absolute;
-  width: 56px;
-  height: auto;
-  pointer-events: none;
-  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.55));
-}
-
-.finale-tl { top: -14px; left: -14px; transform: rotate(-16deg); }
-.finale-tr { top: -14px; right: -14px; transform: scaleX(-1) rotate(-16deg); }
-
-.finale-top-garland {
-  position: absolute;
-  top: -26px;
-  left: 50%;
-  transform: translateX(-50%);
-  height: 46px;
+.finale-berry-garland {
+  display: block;
+  height: 30px;
   width: auto;
-  pointer-events: none;
-  filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.6));
+  margin: 0 auto 10px;
+  filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.5));
 }
 
 @keyframes finaleBannerIn {

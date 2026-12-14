@@ -4,24 +4,23 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Esfera de Navidad — Methanex</title>
-  <link rel="stylesheet" href="css/shared.css?v=20261214f" />
-  <link rel="stylesheet" href="css/mobile.css?v=20261214f" />
+  <link rel="stylesheet" href="css/shared.css?v=20261214g" />
+  <link rel="stylesheet" href="css/mobile.css?v=20261214g" />
 </head>
 <body class="mobile-body">
   <canvas id="mobileSnowCanvas" aria-hidden="true"></canvas>
 
   <main class="mobile-shell metalix-shell">
     <header class="mobile-header xmas-mobile-header">
-      <img src="assets/xmas/poinsettia-holly.png" alt="" class="xmas-header-garland" aria-hidden="true" />
+      <img src="assets/xmas/string-lights.png" alt="" class="xmas-header-garland" aria-hidden="true" />
     </header>
 
-    <section class="metalix-stage glass-panel xmas-stage-card" id="stageCard">
-      <img src="assets/xmas/holly-berries.png" alt="" class="xmas-card-corner xmas-corner-tl" aria-hidden="true" />
-      <img src="assets/xmas/holly-berries.png" alt="" class="xmas-card-corner xmas-corner-tr" aria-hidden="true" />
+    <section class="metalix-stage glass-panel xmas-stage-card xmas-framed-card" id="stageCard">
+      <img src="assets/xmas/frame-poinsettia.png" alt="" class="xmas-card-frame-overlay" aria-hidden="true" />
 
       <!-- Estado de carga / asignación -->
       <div id="loadingView" class="metalix-view">
-        <img src="assets/xmas/wreath-bow.png" alt="Corona navideña" class="xmas-loading-wreath" />
+        <img src="assets/xmas/poinsettia-sprig.png" alt="" class="xmas-loading-wreath" aria-hidden="true" />
         <h2 class="step-heading">Asignando tu esfera...</h2>
         <p class="step-subtitle">Conectando con el árbol navideño</p>
       </div>
@@ -58,20 +57,18 @@
     </section>
 
     <footer class="metalix-footer xmas-mobile-footer">
-      <img src="assets/xmas/bell.png" alt="" class="xmas-footer-ornament" aria-hidden="true" />
       <img src="assets/logo-methanex.png" alt="Methanex" class="metalix-footer-logo" />
-      <img src="assets/xmas/gift-gold.png" alt="" class="xmas-footer-ornament" aria-hidden="true" />
     </footer>
   </main>
 
   <!-- Overlay de Cuenta Regresiva 3-2-1 -->
   <div id="countdownOverlay" class="countdown-overlay is-hidden" aria-live="assertive">
-    <img src="assets/xmas/wreath-bow.png" alt="" class="xmas-countdown-wreath" aria-hidden="true" />
+    <img src="assets/xmas/poinsettia-sprig.png" alt="" class="xmas-countdown-wreath" aria-hidden="true" />
     <div class="countdown-number" id="countdownNumber">3</div>
     <p class="countdown-caption">¡Prepárate para presionar tu esfera!</p>
   </div>
 
-  <script src="js/firebase-config.js?v=20261214f"></script>
-  <script src="js/mobile.js?v=20261214f"></script>
+  <script src="js/firebase-config.js?v=20261214g"></script>
+  <script src="js/mobile.js?v=20261214g"></script>
 </body>
 </html>

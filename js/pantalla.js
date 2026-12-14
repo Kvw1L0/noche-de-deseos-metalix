@@ -458,9 +458,9 @@
     ctx.clearRect(0, 0, width, height);
 
     const skyGrad = ctx.createLinearGradient(0, 0, 0, height);
-    skyGrad.addColorStop(0, "#030813");
-    skyGrad.addColorStop(0.55, "#06161f");
-    skyGrad.addColorStop(1, "#081912");
+    skyGrad.addColorStop(0, "#050E0B");
+    skyGrad.addColorStop(0.55, "#0A1A14");
+    skyGrad.addColorStop(1, "#101612");
     ctx.fillStyle = skyGrad;
     ctx.fillRect(0, 0, width, height);
 

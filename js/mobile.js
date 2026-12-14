@@ -468,9 +468,9 @@
         rankBanner.classList.add("is-hidden");
       }
     } else if (currentPhase === "finale") {
-      statusText.textContent = "¡Todos los colores iluminaron el árbol! ¡Feliz Navidad, Methanex!";
-      sphereHint.textContent = "¡FELIZ NAVIDAD!";
-      sphereIcon.textContent = "🎄";
+      statusText.textContent = "¡Todos los colores iluminaron el árbol! Gracias por participar.";
+      sphereHint.textContent = "¡ILUMINADO!";
+      sphereIcon.textContent = "★";
       rankBanner.classList.remove("is-hidden");
       rankBannerText.textContent = "🌟 ¡Estrella encendida con éxito!";
     }

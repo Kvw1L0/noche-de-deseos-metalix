@@ -936,35 +936,36 @@ body.is-hud-hidden .hud-controls {
   transform: translate(-50%, -54%) scale(0.95);
 }
 
-.finale-has-img-frame {
-  padding: 44px 54px !important;
-  border: none !important;
-  background: radial-gradient(circle at 50% 45%, rgba(12, 30, 22, 0.94), rgba(7, 16, 12, 0.96)) !important;
+.finale-candy-frame {
+  padding: 12px !important;
+  border-radius: 32px !important;
+  border: 2px solid rgba(255, 255, 255, 0.55) !important;
+  background: repeating-linear-gradient(
+    -45deg,
+    #D62828 0px,
+    #D62828 16px,
+    #F8FAFC 16px,
+    #F8FAFC 32px
+  ) !important;
+  box-shadow:
+    0 0 90px rgba(230, 57, 70, 0.45),
+    0 0 40px rgba(255, 209, 102, 0.25),
+    inset 0 2px 6px rgba(255, 255, 255, 0.5) !important;
 }
 
-.finale-img-frame {
-  position: absolute;
-  inset: 4px;
-  width: calc(100% - 8px);
-  height: calc(100% - 8px);
-  object-fit: fill;
-  pointer-events: none;
-  z-index: 3;
-  filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.65));
-}
-
-.finale-inner-frame {
+.finale-candy-inner {
   position: relative;
   z-index: 2;
-  padding: 20px 36px;
+  padding: 26px 52px;
+  border-radius: 22px;
+  background: radial-gradient(circle at 50% 45%, rgba(12, 30, 22, 0.96), rgba(7, 16, 12, 0.98));
+  box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.7);
 }
 
-.finale-berry-garland {
+.finale-candy-ornament {
   display: block;
-  height: 30px;
-  width: auto;
-  margin: 0 auto 10px;
-  filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.5));
+  margin: 0 auto 8px;
+  filter: drop-shadow(0 3px 10px rgba(0, 0, 0, 0.55));
 }
 
 @keyframes finaleBannerIn {

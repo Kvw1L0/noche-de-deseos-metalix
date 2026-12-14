@@ -11,7 +11,15 @@
   <main class="admin-container">
     <header class="admin-header glass-panel">
       <div class="admin-brand">
-        <img src="assets/xmas/poinsettia-sprig.png" alt="" style="height:44px;width:auto;filter:drop-shadow(0 2px 8px rgba(0,0,0,0.45));" aria-hidden="true" />
+        <svg viewBox="0 0 64 64" width="34" height="34" aria-hidden="true">
+          <defs>
+            <pattern id="candyStripeAdmin" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+              <rect width="5" height="10" fill="#E63946" />
+              <rect x="5" width="5" height="10" fill="#FFFFFF" />
+            </pattern>
+          </defs>
+          <path d="M40 54 V24 C40 13 22 13 22 24" fill="none" stroke="url(#candyStripeAdmin)" stroke-width="10" stroke-linecap="round" />
+        </svg>
         <div>
           <h1>NOCHE DE DESEOS METHANEX · Control</h1>
         </div>
@@ -89,8 +97,8 @@
     <!-- QR de Acceso para Participantes -->
     <section class="stage-controls glass-panel" style="display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;">
       <div>
-        <span class="controls-title" style="display:inline-flex;align-items:center;gap:8px;">
-          <img src="assets/xmas/holly-leaf.png" alt="" style="height:24px;width:auto;" aria-hidden="true" />
+        <span class="controls-title" style="display:inline-flex;align-items:center;gap:10px;">
+          <span style="display:inline-block;width:28px;height:8px;border-radius:999px;background:repeating-linear-gradient(-45deg,#E63946 0 6px,#fff 6px 12px);border:1px solid rgba(255,255,255,0.4);"></span>
           Código QR para Participantes
         </span>
         <p id="adminQrUrl" style="font-size:0.85rem;color:rgba(255,255,255,0.72);margin:6px 0 12px;word-break:break-all;"></p>

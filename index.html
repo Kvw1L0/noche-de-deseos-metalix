@@ -3,27 +3,27 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Noche de Deseos Methanex — Tu Esfera</title>
-  <link rel="stylesheet" href="css/shared.css?v=20261214b" />
-  <link rel="stylesheet" href="css/mobile.css?v=20261214b" />
+  <title>Esfera de Navidad — Methanex</title>
+  <link rel="stylesheet" href="css/shared.css?v=20261214f" />
+  <link rel="stylesheet" href="css/mobile.css?v=20261214f" />
 </head>
 <body class="mobile-body">
   <canvas id="mobileSnowCanvas" aria-hidden="true"></canvas>
 
   <main class="mobile-shell metalix-shell">
-    <header class="mobile-header">
-      <div class="brand-title">
-        <span class="brand-star">✦</span>
-        <h1>NOCHE <span>METHANEX</span></h1>
-      </div>
+    <header class="mobile-header xmas-mobile-header">
+      <img src="assets/xmas/poinsettia-holly.png" alt="" class="xmas-header-garland" aria-hidden="true" />
     </header>
 
-    <section class="metalix-stage glass-panel" id="stageCard">
+    <section class="metalix-stage glass-panel xmas-stage-card" id="stageCard">
+      <img src="assets/xmas/holly-berries.png" alt="" class="xmas-card-corner xmas-corner-tl" aria-hidden="true" />
+      <img src="assets/xmas/holly-berries.png" alt="" class="xmas-card-corner xmas-corner-tr" aria-hidden="true" />
+
       <!-- Estado de carga / asignación -->
       <div id="loadingView" class="metalix-view">
-        <div class="metalix-spinner">✦</div>
+        <img src="assets/xmas/wreath-bow.png" alt="Corona navideña" class="xmas-loading-wreath" />
         <h2 class="step-heading">Asignando tu esfera...</h2>
-        <p class="step-subtitle">Conectando con el árbol navideño de Methanex</p>
+        <p class="step-subtitle">Conectando con el árbol navideño</p>
       </div>
 
       <!-- Vista principal del jugador (Lobby / Jugando / Final) -->
@@ -44,21 +44,11 @@
             type="button"
             aria-label="Presiona tu esfera para encender la luz"
           >
+            <span class="sphere-cap" aria-hidden="true"></span>
             <span class="sphere-gloss"></span>
             <span class="sphere-core-icon" id="sphereIcon">✦</span>
             <span class="sphere-tap-hint" id="sphereHint">ESPERANDO</span>
           </button>
-        </div>
-
-        <div class="team-progress-box">
-          <div class="team-progress-header">
-            <span id="progressLabel">Energía de tu color</span>
-            <strong id="progressPct">0%</strong>
-          </div>
-          <div class="team-progress-track">
-            <div class="team-progress-fill" id="progressFill" style="width: 0%"></div>
-          </div>
-          <p class="my-taps-counter" id="myTapsCounter">Tus toques: 0</p>
         </div>
 
         <div id="rankBanner" class="rank-banner is-hidden">
@@ -67,18 +57,21 @@
       </div>
     </section>
 
-    <footer class="metalix-footer">
+    <footer class="metalix-footer xmas-mobile-footer">
+      <img src="assets/xmas/bell.png" alt="" class="xmas-footer-ornament" aria-hidden="true" />
       <img src="assets/logo-methanex.png" alt="Methanex" class="metalix-footer-logo" />
+      <img src="assets/xmas/gift-gold.png" alt="" class="xmas-footer-ornament" aria-hidden="true" />
     </footer>
   </main>
 
   <!-- Overlay de Cuenta Regresiva 3-2-1 -->
   <div id="countdownOverlay" class="countdown-overlay is-hidden" aria-live="assertive">
+    <img src="assets/xmas/wreath-bow.png" alt="" class="xmas-countdown-wreath" aria-hidden="true" />
     <div class="countdown-number" id="countdownNumber">3</div>
     <p class="countdown-caption">¡Prepárate para presionar tu esfera!</p>
   </div>
 
-  <script src="js/firebase-config.js?v=20261214a"></script>
-  <script src="js/mobile.js?v=20261214a"></script>
+  <script src="js/firebase-config.js?v=20261214f"></script>
+  <script src="js/mobile.js?v=20261214f"></script>
 </body>
 </html>

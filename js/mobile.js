@@ -1,6 +1,6 @@
 /**
  * ============================================================================
- * Noche de Deseos Metalix — Experiencia Móvil (index.html)
+ * Noche de Deseos Methanex — Experiencia Móvil (index.html)
  * ============================================================================
  */
 (function () {
@@ -17,10 +17,6 @@
   const tapSphereBtn = document.getElementById("tapSphereBtn");
   const sphereIcon = document.getElementById("sphereIcon");
   const sphereHint = document.getElementById("sphereHint");
-  const progressLabel = document.getElementById("progressLabel");
-  const progressPct = document.getElementById("progressPct");
-  const progressFill = document.getElementById("progressFill");
-  const myTapsCounter = document.getElementById("myTapsCounter");
   const rankBanner = document.getElementById("rankBanner");
   const rankBannerText = document.getElementById("rankBannerText");
   const countdownOverlay = document.getElementById("countdownOverlay");
@@ -29,7 +25,6 @@
   let myPlayer = null;
   let currentRoundId = null;
   let currentPhase = "lobby";
-  let myLocalTaps = 0;
   let pendingTaps = 0;
   let flushTimer = null;
   let countdownTimer = null;
@@ -167,8 +162,6 @@
     teamDot.style.boxShadow = `0 0 14px ${cfg.hex}`;
     teamPill.style.borderColor = `rgba(${cfg.rgb}, 0.55)`;
     teamNameLabel.textContent = `Equipo ${cfg.name}`;
-    progressFill.style.background = `linear-gradient(90deg, rgba(${cfg.rgb}, 0.75), ${cfg.hex})`;
-    progressFill.style.boxShadow = `0 0 14px rgba(${cfg.rgb}, 0.65)`;
   }
 
   async function ensureJoined(roundId) {
@@ -219,7 +212,7 @@
   }
 
   // --------------------------------------------------------------------------
-  // 4. Envío por lotes de taps (60FPS local + Firebase atómico)
+  // 4. Envío por lotes de taps
   // --------------------------------------------------------------------------
   function scheduleFlush() {
     if (flushTimer) return;
@@ -257,9 +250,7 @@
     tapSphereBtn.classList.add("is-tapped");
 
     if (currentPhase === "playing") {
-      myLocalTaps += 1;
       pendingTaps += 1;
-      myTapsCounter.textContent = `Tus toques: ${myLocalTaps}`;
       scheduleFlush();
     }
   }
@@ -272,27 +263,13 @@
   // --------------------------------------------------------------------------
   // 5. Sincronización en tiempo real con Firebase
   // --------------------------------------------------------------------------
-  function computeTeamTarget(playersObj, colorKey, settings) {
-    let teamPlayers = 0;
-    if (playersObj) {
-      Object.values(playersObj).forEach((p) => {
-        if (p && p.color === colorKey) teamPlayers += 1;
-      });
-    }
-    const perPlayer = Number(settings?.tapsPerPlayer || 15);
-    const minTarget = Number(settings?.minTeamTarget || 25);
-    return Math.max(minTarget, teamPlayers * perPlayer);
-  }
-
   function renderState(state) {
     const game = state.game || {};
     const roundId = game.roundId || "default";
 
     if (currentRoundId && currentRoundId !== roundId) {
       myPlayer = null;
-      myLocalTaps = 0;
       pendingTaps = 0;
-      myTapsCounter.textContent = "Tus toques: 0";
       loadingView.classList.remove("is-hidden");
       playerView.classList.add("is-hidden");
     }
@@ -305,11 +282,6 @@
     if (!myPlayer) return;
 
     const myTeam = (state.teams && state.teams[myPlayer.color]) || { taps: 0, rank: null };
-    const target = computeTeamTarget(state.players, myPlayer.color, state.settings);
-    const pct = Math.min(100, Math.round(((myTeam.taps || 0) / target) * 100));
-
-    progressPct.textContent = `${pct}%`;
-    progressFill.style.width = `${pct}%`;
 
     tapSphereBtn.classList.toggle("is-active-game", currentPhase === "playing");
     tapSphereBtn.classList.toggle("is-finale", currentPhase === "finale");

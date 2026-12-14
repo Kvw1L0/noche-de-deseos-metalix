@@ -123,8 +123,8 @@
       const imgData = g.getImageData(0, 0, c.width, c.height).data;
       const rawPts = [];
       let minX = c.width, maxX = 0, minY = c.height, maxY = 0;
-      for (let y = 0; y < c.height; y += 3) {
-        for (let x = 0; x < c.width; x += 3) {
+      for (let y = 0; y < c.height; y += 5) {
+        for (let x = 0; x < c.width; x += 5) {
           const i = (y * c.width + x) * 4;
           const a = imgData[i + 3];
           if (a > 125) {
@@ -158,12 +158,10 @@
     const pts = methanexLogoPoints;
     if (pts.length === 0) return;
 
-    const maxDots = 540;
-    const stride = Math.max(1, Math.floor(pts.length / maxDots));
-    const halfWidth = Math.min(width * 0.24, 240);
+    const halfWidth = Math.min(width * 0.27, 270);
     const centerY = height * 0.105;
 
-    for (let i = 0; i < pts.length; i += stride) {
+    for (let i = 0; i < pts.length; i++) {
       const p = pts[i];
       const tx = width * 0.5 + p.nx * halfWidth;
       const ty = centerY + p.ny * halfWidth;
@@ -172,7 +170,7 @@
         y: height * 0.26 + (Math.random() - 0.5) * 80,
         tx,
         ty,
-        r: 1.0 + Math.random() * 0.8,
+        r: 0.75 + Math.random() * 0.55,
         phase: Math.random() * Math.PI * 2
       });
     }
@@ -605,35 +603,38 @@
       starIgnitionProgress = Math.max(0, starIgnitionProgress - 0.05);
     }
 
-    // Réplica exacta del logo Methanex en puntitos tipo estrellas
-    if (isPostImpact) {
-      const cFade = Math.min(1, (finaleElapsed - 1750) / 1100);
+    // Réplica fiel del logo Methanex en puntitos estrella (aparece una sola vez y se desvanece)
+    if (isPostImpact && finaleElapsed <= 8250) {
+      const fadeIn = Math.min(1, (finaleElapsed - 1750) / 1000);
+      const fadeOut = finaleElapsed > 7000 ? Math.max(0, 1 - (finaleElapsed - 7000) / 1250) : 1;
+      const cFade = fadeIn * fadeOut;
+
       ctx.save();
       ctx.globalCompositeOperation = "lighter";
       for (const cs of constellationStars) {
-        cs.x += (cs.tx - cs.x) * 0.1;
-        cs.y += (cs.ty - cs.y) * 0.1;
+        cs.x += (cs.tx - cs.x) * 0.11;
+        cs.y += (cs.ty - cs.y) * 0.11;
         cs.phase += 0.08;
-        const tw = 0.7 + 0.3 * Math.sin(cs.phase);
+        const tw = 0.72 + 0.28 * Math.sin(cs.phase);
         const a = cFade * tw;
 
         // Halo suave
-        ctx.fillStyle = `rgba(255, 215, 130, ${a * 0.25})`;
+        ctx.fillStyle = `rgba(255, 215, 130, ${a * 0.22})`;
         ctx.beginPath();
-        ctx.arc(cs.x, cs.y, cs.r * 2.4, 0, Math.PI * 2);
+        ctx.arc(cs.x, cs.y, cs.r * 2.1, 0, Math.PI * 2);
         ctx.fill();
 
         // Núcleo nítido de estrella
         ctx.fillStyle = `rgba(255, 255, 245, ${a})`;
         ctx.beginPath();
-        ctx.arc(cs.x, cs.y, cs.r * 0.85, 0, Math.PI * 2);
+        ctx.arc(cs.x, cs.y, cs.r * 0.82, 0, Math.PI * 2);
         ctx.fill();
 
         // Destello en cruz de 4 puntas en estrellas brillantes
-        if (tw > 0.88) {
-          const spike = cs.r * 2.8;
-          ctx.strokeStyle = `rgba(255, 245, 200, ${a * 0.65})`;
-          ctx.lineWidth = 0.7;
+        if (tw > 0.92) {
+          const spike = cs.r * 2.6;
+          ctx.strokeStyle = `rgba(255, 245, 200, ${a * 0.55})`;
+          ctx.lineWidth = 0.65;
           ctx.beginPath();
           ctx.moveTo(cs.x - spike, cs.y);
           ctx.lineTo(cs.x + spike, cs.y);

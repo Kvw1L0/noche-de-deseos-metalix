@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Esfera de Deseos — Proyección Voz IA</title>
+  <link rel="stylesheet" href="css/shared.css?v=20261215a" />
+  <link rel="stylesheet" href="css/pantalla-ia.css?v=20261215a" />
+</head>
+<body class="ia-body">
+  <!-- Video de fondo opcional generado en Flow (assets/bg/esfera-ia-loop.mp4) -->
+  <video id="iaBgVideo" class="ia-bg-video" autoplay muted loop playsinline>
+    <source src="assets/bg/esfera-ia-loop.mp4" type="video/mp4" />
+  </video>
+
+  <!-- Fondo de nieve invernal 60FPS -->
+  <canvas id="iaSnowCanvas" class="ia-snow-canvas" aria-hidden="true"></canvas>
+
+  <!-- Botón de desbloqueo de audio (1 clic al iniciar la proyección) -->
+  <button id="unlockAudioBtn" class="ia-unlock-btn" type="button">
+    🔊 Activar Voz IA en Pantalla
+  </button>
+
+  <main class="ia-stage">
+    <!-- Avatar en Vivo con Lip-Sync -->
+    <section class="ia-avatar-panel">
+      <div class="ia-avatar-ring" id="avatarRing">
+        <canvas id="avatarCanvas" width="380" height="380"></canvas>
+      </div>
+      <div class="ia-provider-pill" id="providerPill">
+        <span class="dot"></span>
+        <span id="providerLabel">Conectando Voz IA...</span>
+      </div>
+    </section>
+
+    <!-- Tarjeta del Deseo Leído -->
+    <section class="ia-wish-panel glass-panel">
+      <div class="ia-wish-eyebrow">✦ ESFERA DE DESEOS · VOZ EN VIVO ✦</div>
+      <blockquote id="iaWishText" class="ia-wish-text">
+        Esperando el próximo deseo navideño...
+      </blockquote>
+      <div id="iaWishAuthor" class="ia-wish-author"></div>
+      <div id="iaSpeakingBadge" class="ia-speaking-badge is-hidden">
+        <span>🎙 Leyendo deseo en vivo...</span>
+      </div>
+    </section>
+  </main>
+
+  <script src="js/esfera-db.js?v=20261215a"></script>
+  <script src="js/pantalla-ia.js?v=20261215a"></script>
+</body>
+</html>

@@ -310,6 +310,11 @@
       body: JSON.stringify({ text, provider: backendProvider === "none" ? "auto" : backendProvider })
     });
     if (!resp.ok) throw new Error(`TTS API ${resp.status}`);
+    const usedProv = resp.headers.get("X-TTS-Provider") || backendProvider;
+    const usedVoice = resp.headers.get("X-TTS-Voice-Id") || "";
+    if (providerLabel && usedVoice) {
+      providerLabel.textContent = `Voz IA: ${usedProv} (${usedVoice.slice(0, 10)}…)`;
+    }
     const blob = await resp.blob();
     const audioUrl = URL.createObjectURL(blob);
 

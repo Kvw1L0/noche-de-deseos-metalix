@@ -71,6 +71,7 @@ export default async function handler(req, res) {
 
     res.setHeader("Content-Type", "audio/mpeg");
     res.setHeader("X-TTS-Provider", usedProvider);
+    res.setHeader("X-TTS-Voice-Id", usedProvider === "elevenlabs" ? (voiceId || ELEVENLABS_VOICE_ID) : (voiceId || OPENAI_TTS_VOICE));
     res.setHeader("Cache-Control", "no-store");
     res.status(200).send(audioBuf);
   } catch (err) {

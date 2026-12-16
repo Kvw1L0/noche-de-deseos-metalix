@@ -73,7 +73,8 @@
   let audioUnlocked = false;
   let isSpeaking = false;
   let simulatedMouth = 0;
-  let backendHasTTS = false;
+  let backendProvider = "none"; // "elevenlabs" | "openai" | "none"
+  let lastShownWish = null;
 
   function ensureAudioContext() {
     if (!audioCtx) {
@@ -93,7 +94,18 @@
     unlockAudioBtn?.classList.add("is-unlocked");
   }
 
-  unlockAudioBtn?.addEventListener("click", ensureAudioContext);
+  unlockAudioBtn?.addEventListener("click", () => {
+    ensureAudioContext();
+    if (!isProcessingQueue && speechQueue.length === 0 && lastShownWish) {
+      enqueueWish(lastShownWish);
+    } else if (!isProcessingQueue && speechQueue.length === 0 && !lastShownWish) {
+      enqueueWish({
+        id: "_welcome",
+        author: "Santa Claus",
+        message: "¡Jo, jo, jo! La esfera de deseos está lista para leer sus mensajes navideños."
+      });
+    }
+  });
 
   function getMouthOpenAmount(now) {
     if (!isSpeaking) return 0;
@@ -105,7 +117,6 @@
       const energy = Math.min(1, sum / ((bins - 1) * 145));
       if (energy > 0.02) return energy;
     }
-    // Respaldo suave si se usa speechSynthesis del navegador
     simulatedMouth = 0.25 + 0.55 * Math.abs(Math.sin(now * 0.016)) * Math.abs(Math.cos(now * 0.009));
     return simulatedMouth;
   }
@@ -132,7 +143,6 @@
       const cx = w * 0.5;
       const cy = h * 0.54 + bob;
 
-      // Aura de voz
       if (isSpeaking) {
         const aura = ctx.createRadialGradient(cx, cy, 40, cx, cy, 180);
         aura.addColorStop(0, `rgba(255, 209, 102, ${0.15 + mouthOpen * 0.25})`);
@@ -263,11 +273,31 @@
   let knownWishIds = new Set();
   let autoReadIA = true;
 
+  const healthReady = fetch("/api/health")
+    .then((r) => r.json())
+    .then((data) => {
+      if (data.elevenlabs) {
+        backendProvider = "elevenlabs";
+        providerLabel.textContent = "Voz IA: ElevenLabs (Santa Claus)";
+      } else if (data.openai) {
+        backendProvider = "openai";
+        providerLabel.textContent = "Voz IA: OpenAI + Lip-Sync";
+      } else {
+        backendProvider = "none";
+        providerLabel.textContent = "Modo Estático (TTS Navegador)";
+      }
+    })
+    .catch(() => {
+      backendProvider = "none";
+      providerLabel.textContent = "Modo Estático (TTS Navegador)";
+    });
+
   function setSpeakingUI(active, wish = null) {
     isSpeaking = active;
     avatarRing?.classList.toggle("is-speaking", active);
     iaSpeakingBadge?.classList.toggle("is-hidden", !active);
     if (wish) {
+      lastShownWish = wish;
       iaWishText.textContent = `“${wish.message}”`;
       iaWishAuthor.textContent = `— ${wish.author}`;
     }
@@ -277,19 +307,35 @@
     const resp = await fetch("/api/tts", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text, provider: "auto" })
+      body: JSON.stringify({ text, provider: backendProvider === "none" ? "auto" : backendProvider })
     });
-    if (!resp.ok) throw new Error("TTS API error");
-    const arr = await resp.arrayBuffer();
-    ensureAudioContext();
-    const audioBuf = await audioCtx.decodeAudioData(arr);
+    if (!resp.ok) throw new Error(`TTS API ${resp.status}`);
+    const blob = await resp.blob();
+    const audioUrl = URL.createObjectURL(blob);
 
-    return new Promise((resolve) => {
-      const src = audioCtx.createBufferSource();
-      src.buffer = audioBuf;
-      src.connect(analyser);
-      src.onended = resolve;
-      src.start(0);
+    return new Promise((resolve, reject) => {
+      const audio = new Audio(audioUrl);
+      audio.crossOrigin = "anonymous";
+
+      try {
+        if (audioCtx && analyser) {
+          if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+          const srcNode = audioCtx.createMediaElementSource(audio);
+          srcNode.connect(analyser);
+        }
+      } catch {
+        // Si createMediaElementSource falla, reproduce directo sin AnalyserNode
+      }
+
+      const cleanup = () => URL.revokeObjectURL(audioUrl);
+      audio.onended = () => { cleanup(); resolve(); };
+      audio.onerror = () => { cleanup(); reject(new Error("Audio playback error")); };
+      audio.play().catch((err) => {
+        cleanup();
+        unlockAudioBtn?.classList.remove("is-unlocked");
+        audioUnlocked = false;
+        reject(err);
+      });
     });
   }
 
@@ -312,24 +358,28 @@
     if (isProcessingQueue || speechQueue.length === 0) return;
     isProcessingQueue = true;
 
+    await healthReady;
+
     while (speechQueue.length > 0) {
       const wish = speechQueue.shift();
       setSpeakingUI(true, wish);
-      const script = `${wish.author} desea: ${wish.message}`;
+      const script = wish.id === "_welcome" ? wish.message : `${wish.author} desea: ${wish.message}`;
       try {
-        if (backendHasTTS && audioUnlocked) {
+        if (backendProvider !== "none") {
           await speakWithBackend(script);
-        } else if (backendHasTTS && !audioUnlocked) {
-          // Intentar reproducir o caer a pausa visual
-          await new Promise((r) => setTimeout(r, 4000));
         } else {
           await speakWithBrowser(script);
         }
-      } catch {
-        await speakWithBrowser(script);
+      } catch (err) {
+        console.warn("Reproducción IA falló o requiere clic para audio:", err?.message || err);
+        if (backendProvider === "none") {
+          await speakWithBrowser(script);
+        } else {
+          await new Promise((r) => setTimeout(r, 3500));
+        }
       }
       setSpeakingUI(false);
-      await new Promise((r) => setTimeout(r, 700));
+      await new Promise((r) => setTimeout(r, 650));
     }
 
     isProcessingQueue = false;
@@ -340,20 +390,6 @@
     speechQueue.push(wish);
     processQueue();
   }
-
-  // Verificar salud del servidor TTS
-  fetch("/api/health")
-    .then((r) => r.json())
-    .then((data) => {
-      backendHasTTS = Boolean(data.elevenlabs || data.openai);
-      if (data.elevenlabs) providerLabel.textContent = "Voz IA: ElevenLabs + Lip-Sync";
-      else if (data.openai) providerLabel.textContent = "Voz IA: OpenAI + Lip-Sync";
-      else providerLabel.textContent = "Modo Estático (TTS Navegador)";
-    })
-    .catch(() => {
-      backendHasTTS = false;
-      providerLabel.textContent = "Modo Estático (TTS Navegador)";
-    });
 
   initSnow();
   initAvatarRenderer();

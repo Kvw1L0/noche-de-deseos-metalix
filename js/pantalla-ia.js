@@ -122,7 +122,7 @@
   }
 
   // --------------------------------------------------------------------------
-  // 3. Renderizado del Avatar Navideño con Lip-Sync
+  // 3. Renderizado de Santa Cuerpo Completo en Taller de Juguetes Navideños
   // --------------------------------------------------------------------------
   function initAvatarRenderer() {
     const ctx = avatarCanvas.getContext("2d");
@@ -131,133 +131,353 @@
     let blinkTimer = 0;
     let isBlinking = false;
 
+    const windowFlakes = Array.from({ length: 24 }, () => ({
+      x: Math.random(),
+      y: Math.random(),
+      vy: 0.004 + Math.random() * 0.006,
+      r: 1.5 + Math.random() * 1.8
+    }));
+
+    function drawWorkshopBackground(now, mouthOpen) {
+      // Pared de madera cálida del taller
+      const wallGrad = ctx.createLinearGradient(0, 0, 0, h * 0.78);
+      wallGrad.addColorStop(0, "#231209");
+      wallGrad.addColorStop(0.55, "#3a1e0e");
+      wallGrad.addColorStop(1, "#2a1409");
+      ctx.fillStyle = wallGrad;
+      ctx.fillRect(0, 0, w, h * 0.78);
+
+      // Listones verticales sutiles
+      ctx.strokeStyle = "rgba(0, 0, 0, 0.22)";
+      ctx.lineWidth = 2;
+      for (let x = 40; x < w; x += 56) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, h * 0.78);
+        ctx.stroke();
+      }
+
+      // Piso de madera del taller
+      const floorGrad = ctx.createLinearGradient(0, h * 0.78, 0, h);
+      floorGrad.addColorStop(0, "#4a2813");
+      floorGrad.addColorStop(1, "#1e0e06");
+      ctx.fillStyle = floorGrad;
+      ctx.fillRect(0, h * 0.78, w, h * 0.22);
+
+      // Viga superior de madera
+      ctx.fillStyle = "#1b0d06";
+      ctx.fillRect(0, 0, w, 34);
+
+      // Ventana nevada (izquierda)
+      const wx = 34, wy = 78, ww = 126, wh = 148;
+      ctx.fillStyle = "#08182e";
+      ctx.beginPath();
+      ctx.roundRect(wx, wy, ww, wh, 12);
+      ctx.fill();
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(wx, wy, ww, wh, 12);
+      ctx.clip();
+      for (const wf of windowFlakes) {
+        wf.y += wf.vy;
+        if (wf.y > 1) wf.y = 0;
+        ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
+        ctx.beginPath();
+        ctx.arc(wx + wf.x * ww, wy + wf.y * wh, wf.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      ctx.strokeStyle = "#6b3d1e";
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.roundRect(wx, wy, ww, wh, 12);
+      ctx.moveTo(wx + ww * 0.5, wy);
+      ctx.lineTo(wx + ww * 0.5, wy + wh);
+      ctx.moveTo(wx, wy + wh * 0.5);
+      ctx.lineTo(wx + ww, wy + wh * 0.5);
+      ctx.stroke();
+
+      // Estantería con juguetes y regalos (derecha)
+      const sx = w - 165;
+      [115, 210].forEach((sy, shelfIdx) => {
+        ctx.fillStyle = "#5c3217";
+        ctx.fillRect(sx, sy, 136, 12);
+        // Regalos en la repisa
+        ctx.fillStyle = shelfIdx === 0 ? "#dc2626" : "#16a34a";
+        ctx.fillRect(sx + 14, sy - 38, 34, 38);
+        ctx.fillStyle = "#ffd166";
+        ctx.fillRect(sx + 28, sy - 38, 6, 38);
+        ctx.fillRect(sx + 14, sy - 22, 34, 6);
+
+        ctx.fillStyle = shelfIdx === 0 ? "#2563eb" : "#eab308";
+        ctx.fillRect(sx + 60, sy - 30, 28, 30);
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(sx + 72, sy - 30, 4, 30);
+
+        // Osito / juguete redondo
+        ctx.fillStyle = "#b45309";
+        ctx.beginPath();
+        ctx.arc(sx + 112, sy - 16, 14, 0, Math.PI * 2);
+        ctx.arc(sx + 112, sy - 34, 10, 0, Math.PI * 2);
+        ctx.arc(sx + 104, sy - 42, 4, 0, Math.PI * 2);
+        ctx.arc(sx + 120, sy - 42, 4, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Chimenea acogedora (abajo izquierda)
+      const fx = 24, fy = h * 0.56, fw = 128, fh = h * 0.22;
+      ctx.fillStyle = "#572916";
+      ctx.fillRect(fx, fy, fw, fh);
+      ctx.fillStyle = "#180c06";
+      ctx.beginPath();
+      ctx.roundRect(fx + 20, fy + 32, fw - 40, fh - 32, [34, 34, 0, 0]);
+      ctx.fill();
+      const fireFlicker = 0.75 + 0.25 * Math.sin(now * 0.014) + mouthOpen * 0.2;
+      const fireGlow = ctx.createRadialGradient(fx + fw * 0.5, fy + fh - 12, 4, fx + fw * 0.5, fy + fh - 22, 75);
+      fireGlow.addColorStop(0, `rgba(255, 230, 140, ${0.95 * fireFlicker})`);
+      fireGlow.addColorStop(0.45, `rgba(249, 115, 22, ${0.65 * fireFlicker})`);
+      fireGlow.addColorStop(1, "rgba(220, 38, 38, 0)");
+      ctx.fillStyle = fireGlow;
+      ctx.beginPath();
+      ctx.arc(fx + fw * 0.5, fy + fh - 20, 75, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Saco de regalos en el piso (abajo derecha)
+      ctx.fillStyle = "#991b1b";
+      ctx.beginPath();
+      ctx.ellipse(w - 88, h * 0.79, 48, 38, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#fbbf24";
+      ctx.fillRect(w - 110, h * 0.73, 44, 6);
+
+      // Luces navideñas colgantes arriba
+      ctx.strokeStyle = "#14532d";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(0, 32);
+      ctx.quadraticCurveTo(w * 0.25, 62, w * 0.5, 34);
+      ctx.quadraticCurveTo(w * 0.75, 62, w, 32);
+      ctx.stroke();
+
+      const bulbColors = ["#ef4444", "#fbbf24", "#22c55e", "#38bdf8", "#a855f7"];
+      for (let i = 1; i <= 9; i++) {
+        const u = i / 10;
+        const bx = u * w;
+        const by = 34 + Math.sin(u * Math.PI * 2) * 14 + 8;
+        const col = bulbColors[i % bulbColors.length];
+        const pulse = 0.65 + 0.35 * Math.sin(now * 0.005 + i);
+        ctx.fillStyle = col;
+        ctx.globalAlpha = pulse;
+        ctx.beginPath();
+        ctx.arc(bx, by, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+    }
+
     function drawAvatar(now) {
       ctx.clearRect(0, 0, w, h);
       const mouthOpen = getMouthOpenAmount(now);
-      const bob = isSpeaking ? Math.sin(now * 0.008) * 3.5 : Math.sin(now * 0.002) * 1.5;
+      drawWorkshopBackground(now, mouthOpen);
+
+      const bob = isSpeaking ? Math.sin(now * 0.007) * 3 : Math.sin(now * 0.002) * 1.5;
+      const gesture = isSpeaking ? Math.sin(now * 0.009) * (10 + mouthOpen * 18) : Math.sin(now * 0.002) * 3;
 
       blinkTimer += 1;
-      if (blinkTimer > 190) { isBlinking = true; }
+      if (blinkTimer > 190) isBlinking = true;
       if (blinkTimer > 200) { isBlinking = false; blinkTimer = 0; }
 
       const cx = w * 0.5;
-      const cy = h * 0.54 + bob;
+      const headY = 192 + bob;
 
-      if (isSpeaking) {
-        const aura = ctx.createRadialGradient(cx, cy, 40, cx, cy, 180);
-        aura.addColorStop(0, `rgba(255, 209, 102, ${0.15 + mouthOpen * 0.25})`);
-        aura.addColorStop(1, "rgba(0, 0, 0, 0)");
-        ctx.fillStyle = aura;
-        ctx.fillRect(0, 0, w, h);
-      }
+      // Sombra de Santa en el piso
+      ctx.fillStyle = "rgba(0, 0, 0, 0.42)";
+      ctx.beginPath();
+      ctx.ellipse(cx, 608, 92, 18, 0, 0, Math.PI * 2);
+      ctx.fill();
 
-      // Traje rojo navideño (hombros)
+      // Piernas (pantalón rojo)
       ctx.fillStyle = "#b91c1c";
       ctx.beginPath();
-      ctx.ellipse(cx, cy + 125, 130, 80, 0, Math.PI, Math.PI * 2);
+      ctx.roundRect(cx - 46, 465, 38, 105, 14);
+      ctx.roundRect(cx + 8, 465, 38, 105, 14);
       ctx.fill();
 
-      // Cuello blanco peludo
+      // Botas negras con borde blanco
+      ctx.fillStyle = "#0f172a";
+      ctx.beginPath();
+      ctx.roundRect(cx - 56, 554, 52, 46, [10, 10, 16, 16]);
+      ctx.roundRect(cx + 4, 554, 52, 46, [10, 10, 16, 16]);
+      ctx.fill();
       ctx.fillStyle = "#f8fafc";
       ctx.beginPath();
-      ctx.ellipse(cx, cy + 68, 72, 22, 0, 0, Math.PI * 2);
+      ctx.roundRect(cx - 50, 548, 44, 14, 6);
+      ctx.roundRect(cx + 6, 548, 44, 14, 6);
       ctx.fill();
 
-      // Rostro cálido
+      // Brazo izquierdo (gesticula hacia afuera)
+      ctx.save();
+      ctx.translate(cx - 72, 290 + bob);
+      ctx.rotate((-12 + gesture * 0.4) * (Math.PI / 180));
+      ctx.fillStyle = "#dc2626";
+      ctx.beginPath();
+      ctx.roundRect(-18, 0, 34, 110, 16);
+      ctx.fill();
+      ctx.fillStyle = "#f8fafc";
+      ctx.beginPath();
+      ctx.roundRect(-20, 96, 38, 16, 8);
+      ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(0, 122, 18, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Brazo derecho (gesticula animadamente hacia la tarjeta de deseo)
+      ctx.save();
+      ctx.translate(cx + 72, 290 + bob);
+      ctx.rotate((-24 - gesture * 1.1) * (Math.PI / 180));
+      ctx.fillStyle = "#dc2626";
+      ctx.beginPath();
+      ctx.roundRect(-16, 0, 34, 112, 16);
+      ctx.fill();
+      ctx.fillStyle = "#f8fafc";
+      ctx.beginPath();
+      ctx.roundRect(-18, 98, 38, 16, 8);
+      ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(0, 124, 18, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Abrigo rojo (cuerpo completo)
+      ctx.fillStyle = "#dc2626";
+      ctx.beginPath();
+      ctx.moveTo(cx - 74, 265 + bob);
+      ctx.quadraticCurveTo(cx - 102, 430 + bob, cx - 88, 492 + bob);
+      ctx.lineTo(cx + 88, 492 + bob);
+      ctx.quadraticCurveTo(cx + 102, 430 + bob, cx + 74, 265 + bob);
+      ctx.closePath();
+      ctx.fill();
+
+      // Borde inferior blanco del abrigo
+      ctx.fillStyle = "#f8fafc";
+      ctx.beginPath();
+      ctx.roundRect(cx - 92, 476 + bob, 184, 24, 12);
+      ctx.fill();
+
+      // Tira vertical blanca central
+      ctx.fillRect(cx - 12, 265 + bob, 24, 215);
+
+      // Cinturón negro con hebilla dorada
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(cx - 86, 388 + bob, 172, 26);
+      ctx.strokeStyle = "#fbbf24";
+      ctx.lineWidth = 6;
+      ctx.strokeRect(cx - 22, 384 + bob, 44, 34);
+
+      // Cuello blanco
+      ctx.fillStyle = "#f8fafc";
+      ctx.beginPath();
+      ctx.ellipse(cx, headY + 56, 56, 18, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Cabeza / Rostro
       ctx.fillStyle = "#f6c9a5";
       ctx.beginPath();
-      ctx.arc(cx, cy, 68, 0, Math.PI * 2);
+      ctx.arc(cx, headY, 54, 0, Math.PI * 2);
       ctx.fill();
 
-      // Mejillas sonrojadas
+      // Mejillas
       ctx.fillStyle = "rgba(230, 57, 70, 0.24)";
       ctx.beginPath();
-      ctx.ellipse(cx - 38, cy + 10, 14, 9, 0, 0, Math.PI * 2);
-      ctx.ellipse(cx + 38, cy + 10, 14, 9, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx - 30, headY + 8, 11, 7, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx + 30, headY + 8, 11, 7, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // Barba blanca esponjosa
+      // Barba blanca
       ctx.fillStyle = "#f8fafc";
       ctx.beginPath();
-      ctx.arc(cx, cy + 28, 66, 0, Math.PI);
+      ctx.arc(cx, headY + 22, 52, 0, Math.PI);
       ctx.fill();
       ctx.beginPath();
-      ctx.arc(cx - 36, cy + 36, 26, 0, Math.PI * 2);
-      ctx.arc(cx + 36, cy + 36, 26, 0, Math.PI * 2);
-      ctx.arc(cx, cy + 60, 32, 0, Math.PI * 2);
+      ctx.arc(cx - 28, headY + 28, 22, 0, Math.PI * 2);
+      ctx.arc(cx + 28, headY + 28, 22, 0, Math.PI * 2);
+      ctx.arc(cx, headY + 48, 26, 0, Math.PI * 2);
       ctx.fill();
 
-      // Ojos expresivos
+      // Ojos
       ctx.fillStyle = "#1e293b";
       if (isBlinking) {
-        ctx.lineWidth = 3;
+        ctx.lineWidth = 2.6;
         ctx.strokeStyle = "#1e293b";
         ctx.beginPath();
-        ctx.moveTo(cx - 32, cy - 12);
-        ctx.lineTo(cx - 16, cy - 12);
-        ctx.moveTo(cx + 16, cy - 12);
-        ctx.lineTo(cx + 32, cy - 12);
+        ctx.moveTo(cx - 26, headY - 10);
+        ctx.lineTo(cx - 12, headY - 10);
+        ctx.moveTo(cx + 12, headY - 10);
+        ctx.lineTo(cx + 26, headY - 10);
         ctx.stroke();
       } else {
         ctx.beginPath();
-        ctx.arc(cx - 24, cy - 12, 6, 0, Math.PI * 2);
-        ctx.arc(cx + 24, cy - 12, 6, 0, Math.PI * 2);
+        ctx.arc(cx - 19, headY - 10, 4.8, 0, Math.PI * 2);
+        ctx.arc(cx + 19, headY - 10, 4.8, 0, Math.PI * 2);
         ctx.fill();
         ctx.fillStyle = "#ffffff";
         ctx.beginPath();
-        ctx.arc(cx - 22, cy - 14, 2.2, 0, Math.PI * 2);
-        ctx.arc(cx + 26, cy - 14, 2.2, 0, Math.PI * 2);
+        ctx.arc(cx - 17, headY - 12, 1.8, 0, Math.PI * 2);
+        ctx.arc(cx + 21, headY - 12, 1.8, 0, Math.PI * 2);
         ctx.fill();
       }
 
-      // Cejas blancas
-      const browLift = isSpeaking ? -mouthOpen * 4 : 0;
+      // Cejas
+      const browLift = isSpeaking ? -mouthOpen * 3.5 : 0;
       ctx.strokeStyle = "#f8fafc";
-      ctx.lineWidth = 6;
+      ctx.lineWidth = 5;
       ctx.lineCap = "round";
       ctx.beginPath();
-      ctx.moveTo(cx - 35, cy - 26 + browLift);
-      ctx.quadraticCurveTo(cx - 24, cy - 31 + browLift, cx - 13, cy - 26 + browLift);
-      ctx.moveTo(cx + 13, cy - 26 + browLift);
-      ctx.quadraticCurveTo(cx + 24, cy - 31 + browLift, cx + 35, cy - 26 + browLift);
+      ctx.moveTo(cx - 28, headY - 21 + browLift);
+      ctx.quadraticCurveTo(cx - 19, headY - 25 + browLift, cx - 10, headY - 21 + browLift);
+      ctx.moveTo(cx + 10, headY - 21 + browLift);
+      ctx.quadraticCurveTo(cx + 19, headY - 25 + browLift, cx + 28, headY - 21 + browLift);
       ctx.stroke();
 
-      // Boca sincronizada con la voz IA (Lip-Sync)
-      const openH = 3 + mouthOpen * 22;
+      // Boca Lip-Sync
+      const openH = 2.5 + mouthOpen * 18;
       ctx.fillStyle = "#7f1d1d";
       ctx.beginPath();
-      ctx.ellipse(cx, cy + 32, 16 + mouthOpen * 4, openH, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx, headY + 25, 13 + mouthOpen * 3, openH, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // Bigote blanco encima de la boca
+      // Bigote
       ctx.fillStyle = "#ffffff";
       ctx.beginPath();
-      ctx.ellipse(cx - 16, cy + 20, 20, 9, -0.18, 0, Math.PI * 2);
-      ctx.ellipse(cx + 16, cy + 20, 20, 9, 0.18, 0, Math.PI * 2);
+      ctx.ellipse(cx - 13, headY + 15, 16, 7.5, -0.18, 0, Math.PI * 2);
+      ctx.ellipse(cx + 13, headY + 15, 16, 7.5, 0.18, 0, Math.PI * 2);
       ctx.fill();
 
       // Nariz
       ctx.fillStyle = "#e8997a";
       ctx.beginPath();
-      ctx.arc(cx, cy + 6, 9, 0, Math.PI * 2);
+      ctx.arc(cx, headY + 4, 7.5, 0, Math.PI * 2);
       ctx.fill();
 
       // Gorro navideño
       ctx.fillStyle = "#dc2626";
       ctx.beginPath();
-      ctx.moveTo(cx - 66, cy - 42);
-      ctx.quadraticCurveTo(cx - 10, cy - 135, cx + 82, cy - 82);
-      ctx.lineTo(cx + 66, cy - 42);
+      ctx.moveTo(cx - 52, headY - 34);
+      ctx.quadraticCurveTo(cx - 8, headY - 108, cx + 66, headY - 66);
+      ctx.lineTo(cx + 52, headY - 34);
       ctx.closePath();
       ctx.fill();
-
-      // Pompón y borde blanco del gorro
       ctx.fillStyle = "#ffffff";
       ctx.beginPath();
-      ctx.roundRect(cx - 72, cy - 52, 144, 22, 11);
+      ctx.roundRect(cx - 58, headY - 42, 116, 18, 9);
       ctx.fill();
       ctx.beginPath();
-      ctx.arc(cx + 85, cy - 80, 15, 0, Math.PI * 2);
+      ctx.arc(cx + 68, headY - 64, 12, 0, Math.PI * 2);
       ctx.fill();
 
       requestAnimationFrame(drawAvatar);

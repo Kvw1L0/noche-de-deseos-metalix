@@ -79,27 +79,27 @@ body.ia-body {
   flex-shrink: 0;
 }
 
-.ia-avatar-ring {
+.ia-workshop-frame {
   position: relative;
-  width: clamp(260px, 28vw, 390px);
-  height: clamp(260px, 28vw, 390px);
-  border-radius: 50%;
+  width: clamp(340px, 38vw, 520px);
+  height: clamp(410px, 76vh, 640px);
+  border-radius: 28px;
   padding: 8px;
-  background: radial-gradient(circle at 30% 30%, rgba(255, 209, 102, 0.75), rgba(56, 189, 248, 0.35), rgba(230, 57, 70, 0.55));
-  box-shadow: 0 0 60px rgba(56, 189, 248, 0.25), 0 18px 50px rgba(0, 0, 0, 0.65);
-  transition: box-shadow 0.12s ease;
+  background: linear-gradient(145deg, rgba(255, 209, 102, 0.72), rgba(180, 83, 9, 0.55), rgba(220, 38, 38, 0.65));
+  box-shadow: 0 0 65px rgba(255, 180, 70, 0.25), 0 22px 56px rgba(0, 0, 0, 0.72);
+  transition: box-shadow 0.14s ease;
 }
 
-.ia-avatar-ring.is-speaking {
-  box-shadow: 0 0 85px rgba(255, 209, 102, 0.55), 0 0 40px rgba(56, 189, 248, 0.45);
+.ia-workshop-frame.is-speaking {
+  box-shadow: 0 0 95px rgba(255, 209, 102, 0.62), 0 0 45px rgba(230, 57, 70, 0.45);
 }
 
 #avatarCanvas {
   width: 100%;
   height: 100%;
-  border-radius: 50%;
+  border-radius: 22px;
   display: block;
-  background: radial-gradient(circle at 50% 35%, #122944, #071222);
+  background: #1a0f08;
 }
 
 .ia-provider-pill {

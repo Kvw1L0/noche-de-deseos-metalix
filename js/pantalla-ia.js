@@ -27,27 +27,73 @@
   let analyser = null;
   let freqData = null;
   let musicGain = null;
+  let voiceGain = null;
   let musicStarted = false;
+  let usingRealMusicFile = false;
+  let realMusicAudio = null;
   let musicEnabledIA = true;
+  let stagePausedIA = false;
+  let musicVolumeIA = 0.5;
+  let voiceVolumeIA = 1.0;
   let audioUnlocked = false;
   let isSpeaking = false;
   let simulatedMouth = 0;
   let backendProvider = "none";
   let lastShownWish = null;
+  let currentAudio = null;
+  let skipCurrentResolver = null;
+  let skipRequested = false;
 
-  const MUSIC_VOL_NORMAL = 0.12;
-  const MUSIC_VOL_DUCKED = 0.02;
+  const MUSIC_VOL_NORMAL = 0.22;
+  const MUSIC_VOL_DUCKED = 0.04;
 
   function updateMusicVolume(shouldDuck) {
+    const effective = (!musicEnabledIA || stagePausedIA)
+      ? 0
+      : (shouldDuck ? MUSIC_VOL_DUCKED : MUSIC_VOL_NORMAL) * musicVolumeIA;
+    if (realMusicAudio) {
+      realMusicAudio.volume = (!musicEnabledIA || stagePausedIA)
+        ? 0
+        : (shouldDuck ? 0.12 : 0.45) * musicVolumeIA;
+    }
     if (!audioCtx || !musicGain) return;
     const now = audioCtx.currentTime;
-    const target = !musicEnabledIA ? 0 : (shouldDuck ? MUSIC_VOL_DUCKED : MUSIC_VOL_NORMAL);
     musicGain.gain.cancelScheduledValues(now);
     musicGain.gain.setValueAtTime(musicGain.gain.value, now);
-    musicGain.gain.linearRampToValueAtTime(target, now + (shouldDuck ? 0.35 : 0.85));
+    musicGain.gain.linearRampToValueAtTime(effective, now + (shouldDuck ? 0.35 : 0.85));
   }
 
-  function playSleighBell() {
+  function updateVoiceVolume() {
+    if (currentAudio) {
+      currentAudio.volume = Math.max(0, Math.min(1, voiceVolumeIA));
+    }
+    if (audioCtx && voiceGain) {
+      const now = audioCtx.currentTime;
+      voiceGain.gain.cancelScheduledValues(now);
+      voiceGain.gain.setValueAtTime(voiceGain.gain.value, now);
+      voiceGain.gain.linearRampToValueAtTime(stagePausedIA ? 0 : voiceVolumeIA, now + 0.12);
+    }
+  }
+
+  function stopCurrentSpeech() {
+    skipRequested = true;
+    if (currentAudio) {
+      try {
+        currentAudio.pause();
+        currentAudio.currentTime = 0;
+      } catch {}
+    }
+    if ("speechSynthesis" in window) {
+      try { window.speechSynthesis.cancel(); } catch {}
+    }
+    if (skipCurrentResolver) {
+      const fn = skipCurrentResolver;
+      skipCurrentResolver = null;
+      fn();
+    }
+  }
+
+  function playSynthSleighBell() {
     if (!audioCtx || audioCtx.state !== "running") return;
     const now = audioCtx.currentTime;
     [1318.5, 1567.98, 2093.0].forEach((freq, idx) => {
@@ -65,9 +111,29 @@
     });
   }
 
+  function playSleighBell() {
+    if (stagePausedIA) return;
+    const sfx = new Audio("assets/sfx/cascabel.mp3");
+    sfx.volume = Math.max(0.15, voiceVolumeIA * 0.65);
+    sfx.play().catch(() => {
+      playSynthSleighBell();
+    });
+  }
+
   function startBackgroundMusic() {
     if (musicStarted || !audioCtx || !musicGain) return;
     musicStarted = true;
+
+    // Si existe assets/sfx/taller-musica.mp3 lo usa automáticamente; si no, usa caja musical Web Audio
+    const bgAudio = new Audio("assets/sfx/taller-musica.mp3");
+    bgAudio.loop = true;
+    bgAudio.volume = (!musicEnabledIA || stagePausedIA) ? 0 : 0.45 * musicVolumeIA;
+    bgAudio.play().then(() => {
+      usingRealMusicFile = true;
+      realMusicAudio = bgAudio;
+    }).catch(() => {
+      usingRealMusicFile = false;
+    });
 
     const carolNotes = [
       659.25, 659.25, 659.25, 0,
@@ -80,7 +146,8 @@
     let step = 0;
 
     setInterval(() => {
-      if (!audioCtx || audioCtx.state !== "running" || !musicEnabledIA) return;
+      if (usingRealMusicFile) return;
+      if (!audioCtx || audioCtx.state !== "running" || !musicEnabledIA || stagePausedIA) return;
       const freq = carolNotes[step % carolNotes.length];
       step += 1;
       if (!freq) return;
@@ -108,10 +175,15 @@
         analyser = audioCtx.createAnalyser();
         analyser.fftSize = 64;
         freqData = new Uint8Array(analyser.frequencyBinCount);
-        analyser.connect(audioCtx.destination);
+
+        voiceGain = audioCtx.createGain();
+        voiceGain.gain.setValueAtTime(stagePausedIA ? 0 : voiceVolumeIA, audioCtx.currentTime);
+        analyser.connect(voiceGain);
+        voiceGain.connect(audioCtx.destination);
 
         musicGain = audioCtx.createGain();
-        musicGain.gain.setValueAtTime(musicEnabledIA ? MUSIC_VOL_NORMAL : 0, audioCtx.currentTime);
+        const initMusicVol = (!musicEnabledIA || stagePausedIA) ? 0 : MUSIC_VOL_NORMAL * musicVolumeIA;
+        musicGain.gain.setValueAtTime(initMusicVol, audioCtx.currentTime);
         musicGain.connect(audioCtx.destination);
       }
     }
@@ -752,7 +824,10 @@
   ];
 
   async function buildSantaReply(wish) {
-    if (wish.id === "_welcome") return wish.message;
+    if (wish.id === "_welcome" || wish.isCustom) return wish.message;
+    if (wish.isGoldenDraw) {
+      return `¡Atención en todo el taller! ¡Tenemos un Deseo Dorado ganador! Muchas felicidades a ${wish.author}, quien nos escribió: "${wish.message}". ¡Un fuerte aplauso y feliz Navidad!`;
+    }
     try {
       const resp = await fetch("/api/santa-reply", {
         method: "POST",
@@ -788,6 +863,8 @@
     return new Promise((resolve, reject) => {
       const audio = new Audio(audioUrl);
       audio.crossOrigin = "anonymous";
+      audio.volume = stagePausedIA ? 0 : Math.max(0, Math.min(1, voiceVolumeIA));
+      currentAudio = audio;
 
       try {
         if (audioCtx && analyser) {
@@ -799,8 +876,15 @@
         // Reproducción directa
       }
 
-      const cleanup = () => URL.revokeObjectURL(audioUrl);
-      audio.onended = () => { cleanup(); resolve(); };
+      const cleanup = () => {
+        if (currentAudio === audio) currentAudio = null;
+        if (skipCurrentResolver === finish) skipCurrentResolver = null;
+        URL.revokeObjectURL(audioUrl);
+      };
+      const finish = () => { cleanup(); resolve(); };
+      skipCurrentResolver = finish;
+
+      audio.onended = finish;
       audio.onerror = () => { cleanup(); reject(new Error("Audio playback error")); };
       audio.play().catch((err) => {
         cleanup();
@@ -820,8 +904,10 @@
       const utter = new SpeechSynthesisUtterance(text);
       utter.lang = "es-ES";
       utter.rate = 0.96;
-      utter.onend = resolve;
-      utter.onerror = resolve;
+      utter.volume = stagePausedIA ? 0 : Math.max(0, Math.min(1, voiceVolumeIA));
+      skipCurrentResolver = resolve;
+      utter.onend = () => { if (skipCurrentResolver === resolve) skipCurrentResolver = null; resolve(); };
+      utter.onerror = () => { if (skipCurrentResolver === resolve) skipCurrentResolver = null; resolve(); };
       window.speechSynthesis.speak(utter);
     });
   }
@@ -833,7 +919,11 @@
     await healthReady;
 
     while (speechQueue.length > 0) {
+      while (stagePausedIA) {
+        await new Promise((r) => setTimeout(r, 400));
+      }
       const wish = speechQueue.shift();
+      skipRequested = false;
       lastActivityAt = Date.now();
       if (wish.id) readHistoryIds.add(wish.id);
 
@@ -850,20 +940,22 @@
       ]);
 
       // Acto 3: Habla con Lip-Sync y Auto-Ducking de música
-      santaAct = "speaking";
-      setSpeakingUI(true, wish, script);
-      try {
-        if (backendProvider !== "none") {
-          await speakWithBackend(script);
-        } else {
-          await speakWithBrowser(script);
-        }
-      } catch (err) {
-        console.warn("Reproducción IA falló o requiere clic para audio:", err?.message || err);
-        if (backendProvider === "none") {
-          await speakWithBrowser(script);
-        } else {
-          await new Promise((r) => setTimeout(r, 3500));
+      if (!skipRequested && !stagePausedIA) {
+        santaAct = "speaking";
+        setSpeakingUI(true, wish, script);
+        try {
+          if (backendProvider !== "none") {
+            await speakWithBackend(script);
+          } else {
+            await speakWithBrowser(script);
+          }
+        } catch (err) {
+          console.warn("Reproducción IA falló o requiere clic para audio:", err?.message || err);
+          if (backendProvider === "none") {
+            await speakWithBrowser(script);
+          } else {
+            await new Promise((r) => setTimeout(r, 3500));
+          }
         }
       }
 
@@ -878,21 +970,44 @@
     isProcessingQueue = false;
   }
 
-  function enqueueWish(wish, withBellAndGift = true) {
+  function enqueueWish(wish, withBellAndGift = true, prioritize = false) {
     if (!wish) return;
     if (withBellAndGift && wish.id !== "_welcome") {
       spawnConveyorGift(wish.author);
       playSleighBell();
       spawnGoldenSparks(window.innerWidth * 0.52, window.innerHeight * 0.72, 24);
     }
-    speechQueue.push(wish);
+    if (prioritize) {
+      speechQueue.unshift(wish);
+    } else {
+      speechQueue.push(wish);
+    }
     processQueue();
+  }
+
+  function setupQrShortcut() {
+    const overlay = document.getElementById("iaQrOverlay");
+    const qrImg = document.getElementById("iaQrImg");
+    const qrUrlEl = document.getElementById("iaQrUrl");
+    if (!overlay || !qrImg || !qrUrlEl) return;
+
+    const targetUrl = new URL("index.html", window.location.href).href;
+    qrUrlEl.textContent = targetUrl;
+    qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=280x280&data=${encodeURIComponent(targetUrl)}`;
+
+    window.addEventListener("keydown", (e) => {
+      if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) return;
+      if (e.key === "q" || e.key === "Q") {
+        const hidden = overlay.classList.toggle("is-hidden");
+        overlay.setAttribute("aria-hidden", String(hidden));
+      }
+    });
   }
 
   // Modo Carrusel en Pausa (si pasan 25s sin deseos nuevos, lee uno pendiente de leer)
   let allWishes = [];
   setInterval(() => {
-    if (isProcessingQueue || speechQueue.length > 0 || !autoReadIA) return;
+    if (isProcessingQueue || speechQueue.length > 0 || !autoReadIA || stagePausedIA) return;
     if (Date.now() - lastActivityAt < 25000) return;
 
     const approved = allWishes.filter((w) => w.status === "approved");
@@ -907,13 +1022,22 @@
     enqueueWish(pick, false);
   }, 5000);
 
+  setupQrShortcut();
   initFullScreenWorkshop();
 
   window.EsferaDB.init().then(() => {
     window.EsferaDB.subscribeSettings((settings) => {
       autoReadIA = settings.autoReadIA !== false;
       musicEnabledIA = settings.musicEnabledIA !== false;
+      stagePausedIA = Boolean(settings.stagePausedIA);
+      musicVolumeIA = typeof settings.musicVolumeIA === "number" ? settings.musicVolumeIA : 0.5;
+      voiceVolumeIA = typeof settings.voiceVolumeIA === "number" ? settings.voiceVolumeIA : 1.0;
+
+      if (stagePausedIA) {
+        stopCurrentSpeech();
+      }
       updateMusicVolume(isSpeaking);
+      updateVoiceVolume();
     });
 
     window.EsferaDB.subscribeWishes((wishes) => {
@@ -922,7 +1046,7 @@
       const newOnes = approved.filter((w) => !knownWishIds.has(w.id));
       knownWishIds = new Set(approved.map((w) => w.id));
 
-      if (autoReadIA) {
+      if (autoReadIA && !stagePausedIA) {
         newOnes.forEach((w) => enqueueWish(w, true));
       }
     });
@@ -934,6 +1058,33 @@
       } else if (cmd.type === "shake") {
         workshopSnowBoost = 1.0;
         spawnGoldenSparks(window.innerWidth * 0.28, window.innerHeight * 0.45, 16);
+      } else if (cmd.type === "speakCustom" && cmd.text) {
+        enqueueWish({
+          id: "_custom_" + Date.now(),
+          author: "Santa Claus (En Vivo)",
+          message: cmd.text,
+          isCustom: true
+        }, false, true);
+      } else if (cmd.type === "goldenDraw" && cmd.wish) {
+        workshopSnowBoost = 1.0;
+        playSleighBell();
+        for (let i = 0; i < 4; i++) {
+          setTimeout(() => {
+            spawnGoldenSparks(
+              window.innerWidth * (0.2 + Math.random() * 0.6),
+              window.innerHeight * (0.2 + Math.random() * 0.45),
+              34
+            );
+          }, i * 260);
+        }
+        enqueueWish({
+          id: "_golden_" + Date.now(),
+          author: cmd.wish.author || "Invitado Especial",
+          message: cmd.wish.message || "",
+          isGoldenDraw: true
+        }, false, true);
+      } else if (cmd.type === "skipWish") {
+        stopCurrentSpeech();
       }
     });
   });

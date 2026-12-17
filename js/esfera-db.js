@@ -139,12 +139,18 @@ function containsBlockedWords(text) {
       moderationMode: "auto", // "auto" | "manual"
       audioEnabled: false,
       autoReadIA: true,
-      musicEnabledIA: true
+      musicEnabledIA: true,
+      stagePausedIA: false,
+      musicVolumeIA: 0.5,
+      voiceVolumeIA: 1.0
     },
     commands: {
       shake: 0,
       highlight: null,
       readAloud: null,
+      speakCustom: null,
+      goldenDraw: null,
+      skipWish: 0,
       fireworks: 0,
       reset: 0
     }
@@ -167,7 +173,7 @@ function containsBlockedWords(text) {
     const wishListeners = new Set();
     const settingsListeners = new Set();
     const commandListeners = new Set();
-    let lastCmd = { shake: 0, highlightTs: 0, readAloudTs: 0, fireworks: 0, reset: 0 };
+    let lastCmd = { shake: 0, highlightTs: 0, readAloudTs: 0, speakCustomTs: 0, goldenDrawTs: 0, skipWish: 0, fireworks: 0, reset: 0 };
 
     function readState() {
       try {
@@ -207,6 +213,18 @@ function containsBlockedWords(text) {
         lastCmd.readAloudTs = cmds.readAloud.timestamp;
         commandListeners.forEach((cb) => cb({ type: "readAloud", wishId: cmds.readAloud.wishId, timestamp: cmds.readAloud.timestamp }));
       }
+      if (cmds.speakCustom && cmds.speakCustom.timestamp > lastCmd.speakCustomTs) {
+        lastCmd.speakCustomTs = cmds.speakCustom.timestamp;
+        commandListeners.forEach((cb) => cb({ type: "speakCustom", text: cmds.speakCustom.text, timestamp: cmds.speakCustom.timestamp }));
+      }
+      if (cmds.goldenDraw && cmds.goldenDraw.timestamp > lastCmd.goldenDrawTs) {
+        lastCmd.goldenDrawTs = cmds.goldenDraw.timestamp;
+        commandListeners.forEach((cb) => cb({ type: "goldenDraw", wishId: cmds.goldenDraw.wishId, author: cmds.goldenDraw.author, message: cmds.goldenDraw.message, timestamp: cmds.goldenDraw.timestamp }));
+      }
+      if (cmds.skipWish && cmds.skipWish > lastCmd.skipWish) {
+        lastCmd.skipWish = cmds.skipWish;
+        commandListeners.forEach((cb) => cb({ type: "skipWish", timestamp: cmds.skipWish }));
+      }
       if (cmds.fireworks && cmds.fireworks > lastCmd.fireworks) {
         lastCmd.fireworks = cmds.fireworks;
         commandListeners.forEach((cb) => cb({ type: "fireworks", timestamp: cmds.fireworks }));
@@ -222,6 +240,9 @@ function containsBlockedWords(text) {
       shake: initial.commands.shake || 0,
       highlightTs: initial.commands.highlight?.timestamp || 0,
       readAloudTs: initial.commands.readAloud?.timestamp || 0,
+      speakCustomTs: initial.commands.speakCustom?.timestamp || 0,
+      goldenDrawTs: initial.commands.goldenDraw?.timestamp || 0,
+      skipWish: initial.commands.skipWish || 0,
       fireworks: initial.commands.fireworks || 0,
       reset: initial.commands.reset || 0
     };
@@ -293,6 +314,27 @@ function containsBlockedWords(text) {
         state.commands.shake = Date.now();
         writeState(state);
       },
+      async triggerCustomSpeak(text) {
+        const state = readState();
+        state.commands.speakCustom = { text: String(text || "").trim().slice(0, 220), timestamp: Date.now() };
+        writeState(state);
+      },
+      async triggerGoldenDraw(wish) {
+        const state = readState();
+        state.commands.goldenDraw = {
+          wishId: wish.id,
+          author: wish.author,
+          message: wish.message,
+          timestamp: Date.now()
+        };
+        state.commands.fireworks = Date.now();
+        writeState(state);
+      },
+      async triggerSkipWish() {
+        const state = readState();
+        state.commands.skipWish = Date.now();
+        writeState(state);
+      },
       async triggerFireworks() {
         const state = readState();
         state.commands.fireworks = Date.now();
@@ -316,7 +358,11 @@ function containsBlockedWords(text) {
     let currentSettings = { ...DEFAULT_STATE.settings };
     let initialized = false;
     let initPromise = null;
-    const baseline = { shake: Date.now(), highlightTs: Date.now(), readAloudTs: Date.now(), fireworks: Date.now(), reset: Date.now() };
+    const baseline = {
+      shake: Date.now(), highlightTs: Date.now(), readAloudTs: Date.now(),
+      speakCustomTs: Date.now(), goldenDrawTs: Date.now(), skipWish: Date.now(),
+      fireworks: Date.now(), reset: Date.now()
+    };
 
     async function ensureInit() {
       if (initialized) return { isDemoMode: false };
@@ -384,6 +430,18 @@ function containsBlockedWords(text) {
               baseline.readAloudTs = cmds.readAloud.timestamp;
               cb({ type: "readAloud", wishId: cmds.readAloud.wishId, timestamp: cmds.readAloud.timestamp });
             }
+            if (cmds.speakCustom && cmds.speakCustom.timestamp > baseline.speakCustomTs) {
+              baseline.speakCustomTs = cmds.speakCustom.timestamp;
+              cb({ type: "speakCustom", text: cmds.speakCustom.text, timestamp: cmds.speakCustom.timestamp });
+            }
+            if (cmds.goldenDraw && cmds.goldenDraw.timestamp > baseline.goldenDrawTs) {
+              baseline.goldenDrawTs = cmds.goldenDraw.timestamp;
+              cb({ type: "goldenDraw", wishId: cmds.goldenDraw.wishId, author: cmds.goldenDraw.author, message: cmds.goldenDraw.message, timestamp: cmds.goldenDraw.timestamp });
+            }
+            if (cmds.skipWish && cmds.skipWish > baseline.skipWish) {
+              baseline.skipWish = cmds.skipWish;
+              cb({ type: "skipWish", timestamp: cmds.skipWish });
+            }
             if (cmds.fireworks && cmds.fireworks > baseline.fireworks) {
               baseline.fireworks = cmds.fireworks;
               cb({ type: "fireworks", timestamp: cmds.fireworks });
@@ -440,6 +498,28 @@ function containsBlockedWords(text) {
           readAloud: { wishId, timestamp: Date.now() },
           shake: Date.now()
         });
+      },
+      async triggerCustomSpeak(text) {
+        await ensureInit();
+        await fbDb.update(fbDb.ref(db, `${DB_ROOT}/commands`), {
+          speakCustom: { text: String(text || "").trim().slice(0, 220), timestamp: Date.now() }
+        });
+      },
+      async triggerGoldenDraw(wish) {
+        await ensureInit();
+        await fbDb.update(fbDb.ref(db, `${DB_ROOT}/commands`), {
+          goldenDraw: {
+            wishId: wish.id,
+            author: wish.author,
+            message: wish.message,
+            timestamp: Date.now()
+          },
+          fireworks: Date.now()
+        });
+      },
+      async triggerSkipWish() {
+        await ensureInit();
+        await fbDb.update(fbDb.ref(db, `${DB_ROOT}/commands`), { skipWish: Date.now() });
       },
       async triggerFireworks() {
         await ensureInit();

@@ -11,7 +11,7 @@ export default async function handler(req, res) {
 
   try {
     const body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : (req.body || {});
-    const cleanText = String(body.text || "").trim().slice(0, 320);
+    const cleanText = String(body.text || "").trim().slice(0, 420);
     const provider = body.provider || "auto";
     const voiceId = body.voiceId || "";
 

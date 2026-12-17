@@ -138,7 +138,8 @@ function containsBlockedWords(text) {
     settings: {
       moderationMode: "auto", // "auto" | "manual"
       audioEnabled: false,
-      autoReadIA: true
+      autoReadIA: true,
+      musicEnabledIA: true
     },
     commands: {
       shake: 0,

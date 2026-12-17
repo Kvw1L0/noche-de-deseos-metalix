@@ -1,13 +1,7 @@
 /**
  * ============================================================================
- * Esfera de Deseos — Taller de Santa Pantalla Completa (pantalla-ia.html)
+ * Esfera de Deseos — Taller de Santa con Storyboard & Voz IA (pantalla-ia.html)
  * ============================================================================
- * Incluye:
- *  - Taller de Juguetes Navideños a pantalla completa (chimenea, ventana, cinta de regalos)
- *  - Santa Claus de cuerpo completo con Lip-Sync en tiempo real
- *  - Respuestas personalizadas de Santa con OpenAI (/api/santa-reply)
- *  - Voz de Santa con ElevenLabs (/api/tts)
- *  - Música navideña de fondo con auto-ducking cuando Santa habla
  */
 (function () {
   "use strict";
@@ -27,13 +21,14 @@
   });
 
   // --------------------------------------------------------------------------
-  // 1. Audio Context + Música Navideña de Fondo con Auto-Ducking
+  // 1. Audio Context + Música Navideña (Auto-Ducking) + Cascabeles
   // --------------------------------------------------------------------------
   let audioCtx = null;
   let analyser = null;
   let freqData = null;
   let musicGain = null;
   let musicStarted = false;
+  let musicEnabledIA = true;
   let audioUnlocked = false;
   let isSpeaking = false;
   let simulatedMouth = 0;
@@ -41,24 +36,39 @@
   let lastShownWish = null;
 
   const MUSIC_VOL_NORMAL = 0.12;
-  const MUSIC_VOL_DUCKED = 0.022;
+  const MUSIC_VOL_DUCKED = 0.02;
 
-  function duckMusic(shouldDuck) {
+  function updateMusicVolume(shouldDuck) {
     if (!audioCtx || !musicGain) return;
     const now = audioCtx.currentTime;
+    const target = !musicEnabledIA ? 0 : (shouldDuck ? MUSIC_VOL_DUCKED : MUSIC_VOL_NORMAL);
     musicGain.gain.cancelScheduledValues(now);
     musicGain.gain.setValueAtTime(musicGain.gain.value, now);
-    musicGain.gain.linearRampToValueAtTime(
-      shouldDuck ? MUSIC_VOL_DUCKED : MUSIC_VOL_NORMAL,
-      now + (shouldDuck ? 0.35 : 0.85)
-    );
+    musicGain.gain.linearRampToValueAtTime(target, now + (shouldDuck ? 0.35 : 0.85));
+  }
+
+  function playSleighBell() {
+    if (!audioCtx || audioCtx.state !== "running") return;
+    const now = audioCtx.currentTime;
+    [1318.5, 1567.98, 2093.0].forEach((freq, idx) => {
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(freq, now + idx * 0.055);
+      g.gain.setValueAtTime(0.001, now + idx * 0.055);
+      g.gain.exponentialRampToValueAtTime(0.09, now + idx * 0.055 + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.055 + 0.38);
+      osc.connect(g);
+      g.connect(audioCtx.destination);
+      osc.start(now + idx * 0.055);
+      osc.stop(now + idx * 0.055 + 0.42);
+    });
   }
 
   function startBackgroundMusic() {
     if (musicStarted || !audioCtx || !musicGain) return;
     musicStarted = true;
 
-    // Secuencia suave de caja de música navideña
     const carolNotes = [
       659.25, 659.25, 659.25, 0,
       659.25, 659.25, 659.25, 0,
@@ -70,7 +80,7 @@
     let step = 0;
 
     setInterval(() => {
-      if (!audioCtx || audioCtx.state !== "running") return;
+      if (!audioCtx || audioCtx.state !== "running" || !musicEnabledIA) return;
       const freq = carolNotes[step % carolNotes.length];
       step += 1;
       if (!freq) return;
@@ -81,7 +91,7 @@
       osc.type = "sine";
       osc.frequency.setValueAtTime(freq, now);
       noteGain.gain.setValueAtTime(0.001, now);
-      noteGain.gain.exponentialRampToValueAtTime(0.28, now + 0.02);
+      noteGain.gain.exponentialRampToValueAtTime(0.26, now + 0.02);
       noteGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.42);
       osc.connect(noteGain);
       noteGain.connect(musicGain);
@@ -101,7 +111,7 @@
         analyser.connect(audioCtx.destination);
 
         musicGain = audioCtx.createGain();
-        musicGain.gain.setValueAtTime(MUSIC_VOL_NORMAL, audioCtx.currentTime);
+        musicGain.gain.setValueAtTime(musicEnabledIA ? MUSIC_VOL_NORMAL : 0, audioCtx.currentTime);
         musicGain.connect(audioCtx.destination);
       }
     }
@@ -116,13 +126,13 @@
   unlockAudioBtn?.addEventListener("click", () => {
     ensureAudioContext();
     if (!isProcessingQueue && speechQueue.length === 0 && lastShownWish) {
-      enqueueWish(lastShownWish);
+      enqueueWish(lastShownWish, false);
     } else if (!isProcessingQueue && speechQueue.length === 0 && !lastShownWish) {
       enqueueWish({
         id: "_welcome",
         author: "Santa Claus",
-        message: "¡Jo, jo, jo! Bienvenidos a mi taller de juguetes. Escriban sus deseos en la esfera."
-      });
+        message: "Bienvenidos a mi taller de juguetes. Escriban sus deseos en la esfera de cristal."
+      }, false);
     }
   });
 
@@ -141,14 +151,39 @@
   }
 
   // --------------------------------------------------------------------------
-  // 2. Cinta Transportadora de Regalos + Taller Pantalla Completa
+  // 2. Storyboard de Santa + Cinta de Regalos + Chispas + Ráfaga de Nieve
   // --------------------------------------------------------------------------
+  // Fases del Storyboard: "idle" | "pickup" | "approach" | "speaking" | "retreat"
+  let santaAct = "idle";
+  let santaScale = 1.0;
+  let santaOffsetX = 0;
+  let santaOffsetY = 0;
+  let letterOpenAmt = 0; // 0 = cerrada, 1 = abierta y brillante
+  let workshopSnowBoost = 0;
+
   const conveyorGifts = [];
+  const workshopSparks = [];
+  const magicSnow = [];
   const GIFT_COLORS = ["#dc2626", "#16a34a", "#2563eb", "#9333ea", "#d97706"];
+
+  function spawnGoldenSparks(x, y, count = 26) {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const spd = 1.4 + Math.random() * 4.5;
+      workshopSparks.push({
+        x, y,
+        vx: Math.cos(a) * spd,
+        vy: Math.sin(a) * spd - 1.5,
+        life: 1,
+        decay: 0.018 + Math.random() * 0.02,
+        r: 2 + Math.random() * 3.5
+      });
+    }
+  }
 
   function spawnConveyorGift(authorName) {
     conveyorGifts.push({
-      progress: 0, // 0 (derecha) -> 1 (saco de Santa)
+      progress: 0,
       color: GIFT_COLORS[Math.floor(Math.random() * GIFT_COLORS.length)],
       label: (authorName || "Deseo").slice(0, 12),
       h: 34 + Math.random() * 14,
@@ -167,6 +202,17 @@
     function resize() {
       w = avatarCanvas.width = window.innerWidth;
       h = avatarCanvas.height = window.innerHeight;
+      magicSnow.length = 0;
+      for (let i = 0; i < 65; i++) {
+        magicSnow.push({
+          x: Math.random() * w,
+          y: Math.random() * h,
+          r: 1.5 + Math.random() * 2.5,
+          vy: 0.5 + Math.random() * 1.1,
+          vx: (Math.random() - 0.5) * 0.6,
+          alpha: 0.15 + Math.random() * 0.35
+        });
+      }
     }
     resize();
     window.addEventListener("resize", resize);
@@ -181,7 +227,6 @@
     function drawWorkshopBackground(now, mouthOpen) {
       const horizonY = h * 0.78;
 
-      // Pared de madera cálida
       const wallGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
       wallGrad.addColorStop(0, "#1c0e07");
       wallGrad.addColorStop(0.5, "#361b0c");
@@ -198,18 +243,16 @@
         ctx.stroke();
       }
 
-      // Piso de madera
       const floorGrad = ctx.createLinearGradient(0, horizonY, 0, h);
       floorGrad.addColorStop(0, "#4a2813");
       floorGrad.addColorStop(1, "#180b04");
       ctx.fillStyle = floorGrad;
       ctx.fillRect(0, horizonY, w, h - horizonY);
 
-      // Viga superior
       ctx.fillStyle = "#140904";
       ctx.fillRect(0, 0, w, 42);
 
-      // Ventana nevada (izquierda)
+      // Ventana nevada
       const wx = w * 0.035;
       const wy = h * 0.12;
       const ww = Math.min(200, w * 0.14);
@@ -225,7 +268,7 @@
       ctx.roundRect(wx, wy, ww, wh, 14);
       ctx.clip();
       for (const wf of windowFlakes) {
-        wf.y += wf.vy;
+        wf.y += wf.vy * (1 + workshopSnowBoost * 3);
         if (wf.y > 1) wf.y = 0;
         ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
         ctx.beginPath();
@@ -244,7 +287,7 @@
       ctx.lineTo(wx + ww, wy + wh * 0.5);
       ctx.stroke();
 
-      // Chimenea acogedora (abajo izquierda)
+      // Chimenea acogedora
       const fx = w * 0.03;
       const fw = Math.min(210, w * 0.15);
       const fh = h * 0.25;
@@ -266,7 +309,7 @@
       ctx.arc(fx + fw * 0.5, horizonY - 22, fw * 0.65, 0, Math.PI * 2);
       ctx.fill();
 
-      // Estanterías con regalos (fondo centro-derecha)
+      // Estanterías con regalos
       const sx = w * 0.52;
       const sw = w * 0.42;
       [h * 0.22, h * 0.38].forEach((sy, idx) => {
@@ -282,7 +325,7 @@
         }
       });
 
-      // Cinta transportadora de regalos (abajo derecha -> hacia el saco de Santa)
+      // Cinta transportadora de regalos
       const beltStartX = w * 0.96;
       const beltEndX = w * 0.40;
       const beltY = horizonY - 24;
@@ -295,7 +338,6 @@
       ctx.lineWidth = 2;
       ctx.stroke();
 
-      // Rodillos animados de la cinta
       const rollShift = (now * 0.04) % 32;
       ctx.fillStyle = "#a8a29e";
       for (let rx = beltEndX + 16 + rollShift; rx < beltStartX - 16; rx += 32) {
@@ -304,11 +346,11 @@
         ctx.fill();
       }
 
-      // Regalos deslizándose por la cinta
       for (let i = conveyorGifts.length - 1; i >= 0; i--) {
         const gf = conveyorGifts[i];
         gf.progress += 0.0018;
         if (gf.progress >= 1) {
+          spawnGoldenSparks(beltEndX, beltY - 20, 14);
           conveyorGifts.splice(i, 1);
           continue;
         }
@@ -320,7 +362,6 @@
         ctx.fillRect(gx + gf.w * 0.44, gy, 5, gf.h);
         ctx.fillRect(gx, gy + gf.h * 0.42, gf.w, 5);
 
-        // Etiqueta con el nombre del autor del deseo
         ctx.fillStyle = "rgba(255, 255, 255, 0.92)";
         ctx.fillRect(gx - 4, gy - 18, gf.w + 8, 15);
         ctx.fillStyle = "#1e293b";
@@ -329,7 +370,7 @@
         ctx.fillText(gf.label, gx + gf.w * 0.5, gy - 7);
       }
 
-      // Saco de regalos de Santa al final de la cinta
+      // Saco de regalos de Santa
       ctx.fillStyle = "#991b1b";
       ctx.beginPath();
       ctx.ellipse(beltEndX - 12, horizonY - 26, 56, 46, 0, 0, Math.PI * 2);
@@ -337,7 +378,7 @@
       ctx.fillStyle = "#fbbf24";
       ctx.fillRect(beltEndX - 36, horizonY - 62, 48, 7);
 
-      // Luces navideñas colgantes a todo lo ancho
+      // Luces colgantes
       ctx.strokeStyle = "#14532d";
       ctx.lineWidth = 3;
       ctx.beginPath();
@@ -369,12 +410,26 @@
       const mouthOpen = getMouthOpenAmount(now);
       drawWorkshopBackground(now, mouthOpen);
 
-      const scale = Math.min(1.15, Math.max(0.68, h / 720));
-      const cx = w < 900 ? w * 0.5 : w * 0.27;
-      const footY = h * 0.85;
+      // Interpolación suave del Storyboard de Santa
+      const targetScale = (santaAct === "approach" || santaAct === "speaking") ? 1.24 : 1.0;
+      const targetOffX = (santaAct === "approach" || santaAct === "speaking") ? w * 0.04 : 0;
+      const targetOffY = (santaAct === "approach" || santaAct === "speaking") ? h * 0.05 : 0;
+      const targetLetter = (santaAct === "approach" || santaAct === "speaking") ? 1 : (santaAct === "pickup" ? 0.35 : 0);
+
+      santaScale += (targetScale - santaScale) * 0.07;
+      santaOffsetX += (targetOffX - santaOffsetX) * 0.07;
+      santaOffsetY += (targetOffY - santaOffsetY) * 0.07;
+      letterOpenAmt += (targetLetter - letterOpenAmt) * 0.1;
+
+      const baseScale = Math.min(1.12, Math.max(0.68, h / 720));
+      const finalScale = baseScale * santaScale;
+      const cx = (w < 900 ? w * 0.5 : w * 0.27) + santaOffsetX;
+      const footY = h * 0.85 + santaOffsetY;
 
       const bob = isSpeaking ? Math.sin(now * 0.007) * 3.5 : Math.sin(now * 0.002) * 1.5;
       const gesture = isSpeaking ? Math.sin(now * 0.009) * (10 + mouthOpen * 18) : Math.sin(now * 0.002) * 3;
+      const pickupReach = santaAct === "pickup" ? 38 : 0;
+      const headTilt = santaAct === "approach" ? 12 : 0; // Inclina la cabeza para leer la carta
 
       blinkTimer += 1;
       if (blinkTimer > 190) isBlinking = true;
@@ -382,7 +437,7 @@
 
       ctx.save();
       ctx.translate(cx, footY);
-      ctx.scale(scale, scale);
+      ctx.scale(finalScale, finalScale);
 
       // Sombra en el piso
       ctx.fillStyle = "rgba(0, 0, 0, 0.42)";
@@ -390,8 +445,7 @@
       ctx.ellipse(0, 6, 94, 18, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // Coordenadas relativas a footY = 0 (Santa mide ~440px de alto)
-      const headY = -415 + bob;
+      const headY = -415 + bob + headTilt * 0.4;
 
       // Piernas
       ctx.fillStyle = "#b91c1c";
@@ -412,10 +466,11 @@
       ctx.roundRect(6, -60, 44, 14, 6);
       ctx.fill();
 
-      // Brazo izquierdo
+      // Brazo izquierdo (sostiene la carta cuando está abierta)
       ctx.save();
       ctx.translate(-72, -318 + bob);
-      ctx.rotate((-12 + gesture * 0.4) * (Math.PI / 180));
+      const leftArmAngle = letterOpenAmt > 0.2 ? -38 : (-12 + gesture * 0.4);
+      ctx.rotate(leftArmAngle * (Math.PI / 180));
       ctx.fillStyle = "#dc2626";
       ctx.beginPath();
       ctx.roundRect(-18, 0, 34, 110, 16);
@@ -430,10 +485,10 @@
       ctx.fill();
       ctx.restore();
 
-      // Brazo derecho (gesticula hacia la tarjeta de deseo)
+      // Brazo derecho (toma la carta en pickup, gesticula en speaking)
       ctx.save();
       ctx.translate(72, -318 + bob);
-      ctx.rotate((-24 - gesture * 1.1) * (Math.PI / 180));
+      ctx.rotate((-24 - gesture * 1.1 - pickupReach) * (Math.PI / 180));
       ctx.fillStyle = "#dc2626";
       ctx.beginPath();
       ctx.roundRect(-16, 0, 34, 112, 16);
@@ -471,13 +526,44 @@
       ctx.lineWidth = 6;
       ctx.strokeRect(-22, -224 + bob, 44, 34);
 
-      // Cuello
+      // Carta dorada en manos de Santa (Storyboard pickup -> approach -> speaking)
+      if (letterOpenAmt > 0.05) {
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, letterOpenAmt);
+        const lx = -12;
+        const ly = -255 + bob;
+        const lw = 68 * (0.6 + 0.4 * letterOpenAmt);
+        const lh = 52;
+
+        ctx.shadowColor = "#FFD166";
+        ctx.shadowBlur = 18 * letterOpenAmt;
+        ctx.fillStyle = "#fef3c7";
+        ctx.strokeStyle = "#d97706";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.roundRect(lx - lw * 0.5, ly - lh * 0.5, lw, lh, 6);
+        ctx.fill();
+        ctx.stroke();
+
+        // Líneas de texto en la carta
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = "#92400e";
+        ctx.lineWidth = 2;
+        for (let line = -10; line <= 10; line += 10) {
+          ctx.beginPath();
+          ctx.moveTo(lx - lw * 0.3, ly + line);
+          ctx.lineTo(lx + lw * 0.3, ly + line);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // Cuello y cabeza
       ctx.fillStyle = "#f8fafc";
       ctx.beginPath();
       ctx.ellipse(0, headY + 56, 56, 18, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // Rostro
       ctx.fillStyle = "#f6c9a5";
       ctx.beginPath();
       ctx.arc(0, headY, 54, 0, Math.PI * 2);
@@ -500,30 +586,30 @@
       ctx.arc(0, headY + 48, 26, 0, Math.PI * 2);
       ctx.fill();
 
-      // Ojos
+      // Ojos (miran hacia abajo en approach para leer la carta)
+      const eyeLookY = santaAct === "approach" ? 3 : 0;
       ctx.fillStyle = "#1e293b";
       if (isBlinking) {
         ctx.lineWidth = 2.6;
         ctx.strokeStyle = "#1e293b";
         ctx.beginPath();
-        ctx.moveTo(-26, headY - 10);
-        ctx.lineTo(-12, headY - 10);
-        ctx.moveTo(12, headY - 10);
-        ctx.lineTo(26, headY - 10);
+        ctx.moveTo(-26, headY - 10 + eyeLookY);
+        ctx.lineTo(-12, headY - 10 + eyeLookY);
+        ctx.moveTo(12, headY - 10 + eyeLookY);
+        ctx.lineTo(26, headY - 10 + eyeLookY);
         ctx.stroke();
       } else {
         ctx.beginPath();
-        ctx.arc(-19, headY - 10, 4.8, 0, Math.PI * 2);
-        ctx.arc(19, headY - 10, 4.8, 0, Math.PI * 2);
+        ctx.arc(-19, headY - 10 + eyeLookY, 4.8, 0, Math.PI * 2);
+        ctx.arc(19, headY - 10 + eyeLookY, 4.8, 0, Math.PI * 2);
         ctx.fill();
         ctx.fillStyle = "#ffffff";
         ctx.beginPath();
-        ctx.arc(-17, headY - 12, 1.8, 0, Math.PI * 2);
-        ctx.arc(21, headY - 12, 1.8, 0, Math.PI * 2);
+        ctx.arc(-17, headY - 12 + eyeLookY, 1.8, 0, Math.PI * 2);
+        ctx.arc(21, headY - 12 + eyeLookY, 1.8, 0, Math.PI * 2);
         ctx.fill();
       }
 
-      // Cejas
       const browLift = isSpeaking ? -mouthOpen * 3.5 : 0;
       ctx.strokeStyle = "#f8fafc";
       ctx.lineWidth = 5;
@@ -542,14 +628,13 @@
       ctx.ellipse(0, headY + 25, 13 + mouthOpen * 3, openH, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // Bigote
+      // Bigote y nariz
       ctx.fillStyle = "#ffffff";
       ctx.beginPath();
       ctx.ellipse(-13, headY + 15, 16, 7.5, -0.18, 0, Math.PI * 2);
       ctx.ellipse(13, headY + 15, 16, 7.5, 0.18, 0, Math.PI * 2);
       ctx.fill();
 
-      // Nariz
       ctx.fillStyle = "#e8997a";
       ctx.beginPath();
       ctx.arc(0, headY + 4, 7.5, 0, Math.PI * 2);
@@ -572,18 +657,54 @@
       ctx.fill();
 
       ctx.restore();
+
+      // Chispas doradas sobre el taller
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      for (let i = workshopSparks.length - 1; i >= 0; i--) {
+        const sp = workshopSparks[i];
+        sp.x += sp.vx;
+        sp.y += sp.vy;
+        sp.vy += 0.06;
+        sp.life -= sp.decay;
+        if (sp.life <= 0) { workshopSparks.splice(i, 1); continue; }
+        ctx.fillStyle = `rgba(255, 220, 120, ${sp.life})`;
+        ctx.beginPath();
+        ctx.arc(sp.x, sp.y, sp.r * sp.life, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // Ráfaga de nieve mágica cuando baten las esferas en los celulares
+      if (workshopSnowBoost > 0.01) {
+        workshopSnowBoost = Math.max(0, workshopSnowBoost - 0.008);
+      }
+      for (const ms of magicSnow) {
+        ms.x += ms.vx * (1 + workshopSnowBoost * 4);
+        ms.y += ms.vy * (1 + workshopSnowBoost * 4.5);
+        if (ms.y > h + 5) { ms.y = -5; ms.x = Math.random() * w; }
+        if (ms.x > w + 5) ms.x = -5;
+        if (ms.x < -5) ms.x = w + 5;
+        ctx.fillStyle = `rgba(255, 255, 255, ${Math.min(0.95, ms.alpha + workshopSnowBoost * 0.6)})`;
+        ctx.beginPath();
+        ctx.arc(ms.x, ms.y, ms.r + workshopSnowBoost * 1.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
       requestAnimationFrame(drawAvatar);
     }
     requestAnimationFrame(drawAvatar);
   }
 
   // --------------------------------------------------------------------------
-  // 3. Cola de Lectura (OpenAI Santa Reply + ElevenLabs TTS + Auto-Ducking)
+  // 3. Cola de Lectura + Storyboard (Pickup -> Approach -> Speak -> Retreat)
   // --------------------------------------------------------------------------
   const speechQueue = [];
   let isProcessingQueue = false;
   let knownWishIds = new Set();
+  let readHistoryIds = new Set();
   let autoReadIA = true;
+  let lastActivityAt = Date.now();
 
   const healthReady = fetch("/api/health")
     .then((r) => r.json())
@@ -606,7 +727,7 @@
 
   function setSpeakingUI(active, wish = null, santaScript = "") {
     isSpeaking = active;
-    duckMusic(active);
+    updateMusicVolume(active);
     avatarRing?.classList.toggle("is-speaking", active);
     iaSpeakingBadge?.classList.toggle("is-hidden", !active);
     if (wish) {
@@ -637,7 +758,7 @@
     } catch {
       // Fallback
     }
-    return `¡Jo, jo, jo! ${wish.author} desea: ${wish.message}`;
+    return `¡Miren qué hermoso mensaje! ${wish.author} desea: ${wish.message}`;
   }
 
   async function speakWithBackend(text) {
@@ -704,7 +825,23 @@
 
     while (speechQueue.length > 0) {
       const wish = speechQueue.shift();
-      const script = await buildSantaReply(wish);
+      lastActivityAt = Date.now();
+      if (wish.id) readHistoryIds.add(wish.id);
+
+      // Acto 1: Toma la carta y genera respuesta IA en paralelo
+      santaAct = "pickup";
+      const scriptPromise = buildSantaReply(wish);
+      await new Promise((r) => setTimeout(r, 750));
+
+      // Acto 2: Se acerca a cámara y abre la carta para leerla
+      santaAct = "approach";
+      const [script] = await Promise.all([
+        scriptPromise,
+        new Promise((r) => setTimeout(r, 850))
+      ]);
+
+      // Acto 3: Habla con Lip-Sync y Auto-Ducking de música
+      santaAct = "speaking";
       setSpeakingUI(true, wish, script);
       try {
         if (backendProvider !== "none") {
@@ -720,26 +857,54 @@
           await new Promise((r) => setTimeout(r, 3500));
         }
       }
+
+      // Acto 4: Cierre y regreso a espera
       setSpeakingUI(false);
+      santaAct = "retreat";
       await new Promise((r) => setTimeout(r, 650));
+      santaAct = "idle";
+      lastActivityAt = Date.now();
     }
 
     isProcessingQueue = false;
   }
 
-  function enqueueWish(wish) {
+  function enqueueWish(wish, withBellAndGift = true) {
     if (!wish) return;
-    if (wish.id !== "_welcome") spawnConveyorGift(wish.author);
+    if (withBellAndGift && wish.id !== "_welcome") {
+      spawnConveyorGift(wish.author);
+      playSleighBell();
+      spawnGoldenSparks(window.innerWidth * 0.52, window.innerHeight * 0.72, 24);
+    }
     speechQueue.push(wish);
     processQueue();
   }
 
+  // Modo Carrusel en Pausa (si pasan 25s sin deseos nuevos, lee uno pendiente de leer)
+  let allWishes = [];
+  setInterval(() => {
+    if (isProcessingQueue || speechQueue.length > 0 || !autoReadIA) return;
+    if (Date.now() - lastActivityAt < 25000) return;
+
+    const approved = allWishes.filter((w) => w.status === "approved");
+    if (approved.length === 0) return;
+
+    let unread = approved.filter((w) => !readHistoryIds.has(w.id));
+    if (unread.length === 0) {
+      readHistoryIds.clear();
+      unread = approved;
+    }
+    const pick = unread[Math.floor(Math.random() * unread.length)];
+    enqueueWish(pick, false);
+  }, 5000);
+
   initFullScreenWorkshop();
 
-  let allWishes = [];
   window.EsferaDB.init().then(() => {
     window.EsferaDB.subscribeSettings((settings) => {
       autoReadIA = settings.autoReadIA !== false;
+      musicEnabledIA = settings.musicEnabledIA !== false;
+      updateMusicVolume(isSpeaking);
     });
 
     window.EsferaDB.subscribeWishes((wishes) => {
@@ -749,14 +914,17 @@
       knownWishIds = new Set(approved.map((w) => w.id));
 
       if (autoReadIA) {
-        newOnes.forEach((w) => enqueueWish(w));
+        newOnes.forEach((w) => enqueueWish(w, true));
       }
     });
 
     window.EsferaDB.subscribeCommands((cmd) => {
       if ((cmd.type === "readAloud" || cmd.type === "highlight") && cmd.wishId) {
         const found = allWishes.find((w) => w.id === cmd.wishId);
-        if (found) enqueueWish(found);
+        if (found) enqueueWish(found, true);
+      } else if (cmd.type === "shake") {
+        workshopSnowBoost = 1.0;
+        spawnGoldenSparks(window.innerWidth * 0.28, window.innerHeight * 0.45, 16);
       }
     });
   });

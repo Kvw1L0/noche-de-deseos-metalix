@@ -86,20 +86,20 @@ body.ia-body {
 
 .ia-wish-floating {
   position: fixed;
-  right: 4.5vw;
+  right: 2.5vw;
   top: 46%;
   transform: translateY(-50%);
   z-index: 15;
-  width: min(45vw, 640px);
-  padding: 36px 42px;
-  border-radius: 28px;
+  width: min(31vw, 440px);
+  padding: 28px 32px;
+  border-radius: 26px;
   border: 2px solid rgba(255, 209, 102, 0.52);
   background: rgba(16, 10, 6, 0.76);
   box-shadow: 0 22px 60px rgba(0, 0, 0, 0.65), inset 0 0 24px rgba(255, 209, 102, 0.08);
   backdrop-filter: blur(12px);
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
   transition: box-shadow 0.2s ease, border-color 0.2s ease;
 }
 

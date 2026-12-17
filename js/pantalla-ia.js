@@ -240,6 +240,11 @@
   workshopBgImg.onload = () => { workshopBgReady = true; };
   workshopBgImg.src = "assets/bg/taller_santa.png";
 
+  const elfImg = new Image();
+  let elfReady = false;
+  elfImg.onload = () => { elfReady = true; };
+  elfImg.src = "assets/sprites/duende.png";
+
   const conveyorGifts = [];
   const workshopSparks = [];
   const magicSnow = [];
@@ -381,7 +386,7 @@
           ctx.fill();
         });
 
-        // Capa animada 3: Estrella del árbol de Navidad destellando
+        // Capa animada 3: Estrella del árbol, luces de guirnaldas y árbol centelleando
         const starX = toX(0.652);
         const starY = toY(0.382);
         const starPulse = 0.8 + 0.25 * Math.sin(now * 0.005) + mouthOpen * 0.25;
@@ -394,9 +399,59 @@
         ctx.beginPath();
         ctx.arc(starX, starY, starRad, 0, Math.PI * 2);
         ctx.fill();
+
+        const twinkleNodes = [
+          // Guirnalda superior y corona central
+          [0.085, 0.175], [0.145, 0.215], [0.220, 0.245], [0.340, 0.140], [0.420, 0.165],
+          [0.500, 0.085], [0.580, 0.165], [0.660, 0.140], [0.780, 0.245], [0.855, 0.215], [0.915, 0.175],
+          // Árbol de Navidad
+          [0.638, 0.455], [0.665, 0.465], [0.625, 0.515], [0.655, 0.525], [0.680, 0.545], [0.635, 0.585],
+          // Trineo derecho
+          [0.835, 0.785], [0.895, 0.805]
+        ];
+        twinkleNodes.forEach(([nx, ny], idx) => {
+          const pulse = 0.25 + 0.75 * Math.abs(Math.sin(now * 0.004 + idx * 1.1));
+          const tx = toX(nx);
+          const ty = toY(ny);
+          const tr = (idx >= 11 ? 9 : 7) * scale * (0.8 + 0.4 * pulse);
+          const tg = ctx.createRadialGradient(tx, ty, 0.5, tx, ty, tr);
+          tg.addColorStop(0, `rgba(255, 248, 195, ${0.82 * pulse})`);
+          tg.addColorStop(0.5, `rgba(251, 191, 36, ${0.32 * pulse})`);
+          tg.addColorStop(1, "rgba(251, 191, 36, 0)");
+          ctx.fillStyle = tg;
+          ctx.beginPath();
+          ctx.arc(tx, ty, tr, 0, Math.PI * 2);
+          ctx.fill();
+        });
         ctx.restore();
 
-        // Capa animada 4: Regalos mágicos volando hacia el trineo de Santa
+        // Capa animada 4: Duende del cliente animado en el taller
+        if (elfReady && elfImg.naturalWidth > 0) {
+          const elfBaseX = toX(0.325);
+          const elfBaseY = toY(0.845);
+          const elfH = Math.min(250, drawH * 0.34);
+          const elfW = elfH * (elfImg.naturalWidth / elfImg.naturalHeight);
+          const elfJump = isSpeaking
+            ? Math.abs(Math.sin(now * 0.009)) * 12
+            : Math.abs(Math.sin(now * 0.003)) * 4;
+          const elfTilt = isSpeaking
+            ? Math.sin(now * 0.007) * 0.07
+            : Math.sin(now * 0.0022) * 0.035;
+
+          ctx.save();
+          // Sombra en el piso
+          ctx.fillStyle = "rgba(0, 0, 0, 0.28)";
+          ctx.beginPath();
+          ctx.ellipse(elfBaseX, elfBaseY + 4, elfW * 0.36, 11, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.translate(elfBaseX, elfBaseY - elfJump);
+          ctx.rotate(elfTilt);
+          ctx.drawImage(elfImg, -elfW * 0.5, -elfH, elfW, elfH);
+          ctx.restore();
+        }
+
+        // Capa animada 5: Regalos mágicos volando hacia el trineo de Santa
         const startX = toX(0.18);
         const startY = toY(0.62);
         const endX = toX(0.87);
@@ -456,9 +511,9 @@
       const mouthOpen = getMouthOpenAmount(now);
       drawWorkshopBackground(now, mouthOpen);
 
-      // Interpolación suave del Storyboard de Santa
+      // Interpolación suave del Storyboard de Santa (centrado en el taller)
       const targetScale = (santaAct === "approach" || santaAct === "speaking") ? 1.24 : 1.0;
-      const targetOffX = (santaAct === "approach" || santaAct === "speaking") ? w * 0.04 : 0;
+      const targetOffX = 0;
       const targetOffY = (santaAct === "approach" || santaAct === "speaking") ? h * 0.05 : 0;
       const targetLetter = (santaAct === "approach" || santaAct === "speaking") ? 1 : (santaAct === "pickup" ? 0.35 : 0);
 
@@ -469,7 +524,7 @@
 
       const baseScale = Math.min(1.12, Math.max(0.68, h / 720));
       const finalScale = baseScale * santaScale;
-      const cx = (w < 900 ? w * 0.5 : w * 0.27) + santaOffsetX;
+      const cx = w * 0.5 + santaOffsetX;
       const footY = h * 0.85 + santaOffsetY;
 
       const laughBoost = (santaAct === "speaking" && santaPose === "belly_laugh") ? 1.85 : 1;

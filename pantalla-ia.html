@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Esfera de Deseos — Proyección Voz IA</title>
-  <link rel="stylesheet" href="css/shared.css?v=20261215a" />
-  <link rel="stylesheet" href="css/pantalla-ia.css?v=20261215a" />
+  <title>Esfera de Deseos — Taller de Santa (Voz IA)</title>
+  <link rel="stylesheet" href="css/shared.css?v=20261217a" />
+  <link rel="stylesheet" href="css/pantalla-ia.css?v=20261217a" />
 </head>
 <body class="ia-body">
   <!-- Video de fondo opcional generado en Flow (assets/bg/esfera-ia-loop.mp4) -->
@@ -13,40 +13,34 @@
     <source src="assets/bg/esfera-ia-loop.mp4" type="video/mp4" />
   </video>
 
-  <!-- Fondo de nieve invernal 60FPS -->
-  <canvas id="iaSnowCanvas" class="ia-snow-canvas" aria-hidden="true"></canvas>
+  <!-- Taller de Juguetes Navideños + Santa Cuerpo Completo a Pantalla Completa -->
+  <canvas id="avatarCanvas" class="ia-fullscreen-canvas"></canvas>
 
-  <!-- Botón de desbloqueo de audio (1 clic al iniciar la proyección) -->
+  <!-- Botón de desbloqueo de audio y música (1 clic al iniciar) -->
   <button id="unlockAudioBtn" class="ia-unlock-btn" type="button">
-    🔊 Activar Voz IA en Pantalla
+    🔊 Activar Voz IA y Música
   </button>
 
-  <main class="ia-stage">
-    <!-- Avatar Cuerpo Completo en Taller de Juguetes Navideños -->
-    <section class="ia-avatar-panel">
-      <div class="ia-workshop-frame" id="avatarRing">
-        <canvas id="avatarCanvas" width="560" height="680"></canvas>
-      </div>
-      <div class="ia-provider-pill" id="providerPill">
-        <span class="dot"></span>
-        <span id="providerLabel">Conectando Voz IA...</span>
-      </div>
-    </section>
+  <!-- Indicador de estado -->
+  <div class="ia-provider-pill ia-provider-corner" id="providerPill">
+    <span class="dot"></span>
+    <span id="providerLabel">Conectando Voz IA...</span>
+  </div>
 
-    <!-- Tarjeta del Deseo Leído -->
-    <section class="ia-wish-panel glass-panel">
-      <div class="ia-wish-eyebrow">✦ ESFERA DE DESEOS · VOZ EN VIVO ✦</div>
-      <blockquote id="iaWishText" class="ia-wish-text">
-        Esperando el próximo deseo navideño...
-      </blockquote>
-      <div id="iaWishAuthor" class="ia-wish-author"></div>
-      <div id="iaSpeakingBadge" class="ia-speaking-badge is-hidden">
-        <span>🎙 Leyendo deseo en vivo...</span>
-      </div>
-    </section>
-  </main>
+  <!-- Tarjeta del Deseo y Respuesta de Santa sobre el lado derecho del taller -->
+  <section class="ia-wish-panel ia-wish-floating glass-panel" id="avatarRing">
+    <div class="ia-wish-eyebrow">✦ TALLER DE SANTA · ESFERA DE DESEOS ✦</div>
+    <blockquote id="iaWishText" class="ia-wish-text">
+      Esperando el próximo deseo navideño...
+    </blockquote>
+    <div id="iaWishAuthor" class="ia-wish-author"></div>
+    <p id="iaSantaReply" class="ia-santa-reply is-hidden"></p>
+    <div id="iaSpeakingBadge" class="ia-speaking-badge is-hidden">
+      <span>🎙 Santa respondiendo en vivo...</span>
+    </div>
+  </section>
 
-  <script src="js/esfera-db.js?v=20261216a"></script>
-  <script src="js/pantalla-ia.js?v=20261216a"></script>
+  <script src="js/esfera-db.js?v=20261217a"></script>
+  <script src="js/pantalla-ia.js?v=20261217a"></script>
 </body>
 </html>

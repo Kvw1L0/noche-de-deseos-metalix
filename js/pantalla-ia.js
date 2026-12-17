@@ -866,22 +866,49 @@
   let readHistoryIds = new Set();
   let autoReadIA = true;
   let lastActivityAt = Date.now();
+  let apiBase = "";
+  const FALLBACK_API_BASE = "https://esfera-de-deseos.vercel.app";
+
+  function applyHealthData(data) {
+    if (data.elevenlabs) {
+      backendProvider = "elevenlabs";
+      providerLabel.textContent = "Taller IA: ElevenLabs + GPT";
+      return true;
+    }
+    if (data.openai) {
+      backendProvider = "openai";
+      providerLabel.textContent = "Taller IA: OpenAI + GPT";
+      return true;
+    }
+    return false;
+  }
 
   const healthReady = fetch("/api/health")
     .then((r) => r.json())
-    .then((data) => {
-      if (data.elevenlabs) {
-        backendProvider = "elevenlabs";
-        providerLabel.textContent = "Taller IA: ElevenLabs + GPT";
-      } else if (data.openai) {
-        backendProvider = "openai";
-        providerLabel.textContent = "Taller IA: OpenAI + GPT";
-      } else {
-        backendProvider = "none";
-        providerLabel.textContent = "Modo Estático (TTS Navegador)";
+    .then(async (data) => {
+      if (applyHealthData(data)) return;
+      try {
+        const remote = await fetch(`${FALLBACK_API_BASE}/api/health`).then((r) => r.json());
+        if (applyHealthData(remote)) {
+          apiBase = FALLBACK_API_BASE;
+          return;
+        }
+      } catch {
+        // Sin backend remoto disponible
       }
+      backendProvider = "none";
+      providerLabel.textContent = "Modo Estático (TTS Navegador)";
     })
-    .catch(() => {
+    .catch(async () => {
+      try {
+        const remote = await fetch(`${FALLBACK_API_BASE}/api/health`).then((r) => r.json());
+        if (applyHealthData(remote)) {
+          apiBase = FALLBACK_API_BASE;
+          return;
+        }
+      } catch {
+        // Sin backend remoto disponible
+      }
       backendProvider = "none";
       providerLabel.textContent = "Modo Estático (TTS Navegador)";
     });
@@ -918,7 +945,7 @@
       return `¡Atención en todo el taller! ¡Tenemos un Deseo Dorado ganador! Muchas felicidades a ${wish.author}, quien nos escribió: "${wish.message}". ¡Un fuerte aplauso y feliz Navidad!`;
     }
     try {
-      const resp = await fetch("/api/santa-reply", {
+      const resp = await fetch(`${apiBase}/api/santa-reply`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ author: wish.author, message: wish.message })
@@ -935,7 +962,7 @@
   }
 
   async function speakWithBackend(text) {
-    const resp = await fetch("/api/tts", {
+    const resp = await fetch(`${apiBase}/api/tts`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ text, provider: backendProvider === "none" ? "auto" : backendProvider })
@@ -992,7 +1019,13 @@
       }
       const utter = new SpeechSynthesisUtterance(text);
       utter.lang = "es-ES";
-      utter.rate = 0.96;
+      utter.rate = 0.90;
+      utter.pitch = 0.78;
+      const voices = window.speechSynthesis.getVoices() || [];
+      const maleEs = voices.find((v) =>
+        /^es/i.test(v.lang) && /(jorge|pablo|diego|carlos|andres|raul|alvaro|mateo|male|masculino)/i.test(v.name)
+      ) || voices.find((v) => /^es/i.test(v.lang));
+      if (maleEs) utter.voice = maleEs;
       utter.volume = stagePausedIA ? 0 : Math.max(0, Math.min(1, voiceVolumeIA));
       skipCurrentResolver = resolve;
       utter.onend = () => { if (skipCurrentResolver === resolve) skipCurrentResolver = null; resolve(); };

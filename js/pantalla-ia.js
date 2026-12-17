@@ -232,6 +232,13 @@
   let santaOffsetY = 0;
   let letterOpenAmt = 0; // 0 = cerrada, 1 = abierta y brillante
   let workshopSnowBoost = 0;
+  let santaPose = "read_two_hands";
+  const SANTA_POSES = ["read_two_hands", "wave_welcome", "point_magic", "belly_laugh", "celebrate"];
+
+  const workshopBgImg = new Image();
+  let workshopBgReady = false;
+  workshopBgImg.onload = () => { workshopBgReady = true; };
+  workshopBgImg.src = "assets/bg/taller_santa.png";
 
   const conveyorGifts = [];
   const workshopSparks = [];
@@ -258,8 +265,8 @@
       progress: 0,
       color: GIFT_COLORS[Math.floor(Math.random() * GIFT_COLORS.length)],
       label: (authorName || "Deseo").slice(0, 12),
-      h: 34 + Math.random() * 14,
-      w: 36 + Math.random() * 12
+      h: 32 + Math.random() * 12,
+      w: 34 + Math.random() * 10
     });
     if (conveyorGifts.length > 8) conveyorGifts.shift();
   }
@@ -289,192 +296,159 @@
     resize();
     window.addEventListener("resize", resize);
 
-    const windowFlakes = Array.from({ length: 36 }, () => ({
+    const windowFlakes = Array.from({ length: 42 }, () => ({
       x: Math.random(),
       y: Math.random(),
-      vy: 0.004 + Math.random() * 0.006,
-      r: 1.8 + Math.random() * 2.2
+      vy: 0.003 + Math.random() * 0.005,
+      r: 1.6 + Math.random() * 2.0
     }));
 
     function drawWorkshopBackground(now, mouthOpen) {
-      const horizonY = h * 0.78;
+      if (workshopBgReady && workshopBgImg.naturalWidth > 0) {
+        const imgW = workshopBgImg.naturalWidth;
+        const imgH = workshopBgImg.naturalHeight;
+        const scale = Math.max(w / imgW, h / imgH);
+        const drawW = imgW * scale;
+        const drawH = imgH * scale;
+        const dx = (w - drawW) * 0.5;
+        const dy = (h - drawH) * 0.5;
+        const toX = (nx) => dx + nx * drawW;
+        const toY = (ny) => dy + ny * drawH;
 
+        ctx.drawImage(workshopBgImg, dx, dy, drawW, drawH);
+
+        // Capa animada 1: Nieve cayendo detrás de las 5 ventanas arqueadas
+        const windows = [
+          { x: 0.415, y: 0.195, w: 0.170, h: 0.360 }, // Ventana central grande
+          { x: 0.198, y: 0.315, w: 0.070, h: 0.228 }, // Ventana media izq
+          { x: 0.734, y: 0.315, w: 0.068, h: 0.228 }, // Ventana media der
+          { x: 0.048, y: 0.255, w: 0.105, h: 0.085 }, // Ventana esquina izq
+          { x: 0.855, y: 0.255, w: 0.105, h: 0.085 }  // Ventana esquina der
+        ];
+        for (const wf of windowFlakes) {
+          wf.y += wf.vy * (1 + workshopSnowBoost * 2.5);
+          if (wf.y > 1) wf.y = 0;
+        }
+        ctx.save();
+        ctx.beginPath();
+        for (const win of windows) {
+          const rx = toX(win.x);
+          const ry = toY(win.y);
+          const rw = win.w * drawW;
+          const rh = win.h * drawH;
+          ctx.roundRect(rx, ry, rw, rh, [rw * 0.48, rw * 0.48, 4, 4]);
+        }
+        ctx.clip();
+        ctx.fillStyle = "rgba(255, 255, 255, 0.82)";
+        for (const win of windows) {
+          const rx = toX(win.x);
+          const ry = toY(win.y);
+          const rw = win.w * drawW;
+          const rh = win.h * drawH;
+          for (let i = 0; i < windowFlakes.length; i++) {
+            const wf = windowFlakes[i];
+            ctx.beginPath();
+            ctx.arc(rx + wf.x * rw, ry + wf.y * rh, wf.r * scale * 0.85, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        ctx.restore();
+
+        // Capa animada 2: Halos cálidos en lámparas colgantes, faroles y guirnaldas
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        const lamps = [
+          { x: 0.212, y: 0.175, r: 0.085 },
+          { x: 0.795, y: 0.175, r: 0.085 },
+          { x: 0.295, y: 0.268, r: 0.060 },
+          { x: 0.708, y: 0.268, r: 0.060 },
+          { x: 0.348, y: 0.315, r: 0.045 },
+          { x: 0.654, y: 0.315, r: 0.045 },
+          { x: 0.391, y: 0.402, r: 0.048 },
+          { x: 0.608, y: 0.402, r: 0.048 }
+        ];
+        lamps.forEach((lp, idx) => {
+          const lx = toX(lp.x);
+          const ly = toY(lp.y);
+          const rad = lp.r * drawW * (0.95 + 0.08 * Math.sin(now * 0.003 + idx) + mouthOpen * 0.08);
+          const g = ctx.createRadialGradient(lx, ly, 2, lx, ly, rad);
+          g.addColorStop(0, "rgba(255, 232, 145, 0.38)");
+          g.addColorStop(0.5, "rgba(251, 191, 36, 0.14)");
+          g.addColorStop(1, "rgba(251, 191, 36, 0)");
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(lx, ly, rad, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // Capa animada 3: Estrella del árbol de Navidad destellando
+        const starX = toX(0.652);
+        const starY = toY(0.382);
+        const starPulse = 0.8 + 0.25 * Math.sin(now * 0.005) + mouthOpen * 0.25;
+        const starRad = 0.06 * drawW * starPulse;
+        const starGrad = ctx.createRadialGradient(starX, starY, 2, starX, starY, starRad);
+        starGrad.addColorStop(0, "rgba(255, 250, 205, 0.85)");
+        starGrad.addColorStop(0.35, "rgba(251, 191, 36, 0.35)");
+        starGrad.addColorStop(1, "rgba(251, 191, 36, 0)");
+        ctx.fillStyle = starGrad;
+        ctx.beginPath();
+        ctx.arc(starX, starY, starRad, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Capa animada 4: Regalos mágicos volando hacia el trineo de Santa
+        const startX = toX(0.18);
+        const startY = toY(0.62);
+        const endX = toX(0.87);
+        const endY = toY(0.80);
+        for (let i = conveyorGifts.length - 1; i >= 0; i--) {
+          const gf = conveyorGifts[i];
+          gf.progress += 0.0032;
+          if (gf.progress >= 1) {
+            spawnGoldenSparks(endX, endY - 18, 18);
+            conveyorGifts.splice(i, 1);
+            continue;
+          }
+          const t = gf.progress;
+          const gx = startX + (endX - startX) * t;
+          const arcLift = Math.sin(t * Math.PI) * (h * 0.22);
+          const gy = startY + (endY - startY) * t - arcLift - gf.h;
+          ctx.save();
+          ctx.translate(gx, gy);
+          ctx.rotate(Math.sin(t * Math.PI * 2) * 0.14);
+          ctx.shadowColor = "rgba(251, 191, 36, 0.6)";
+          ctx.shadowBlur = 12;
+          ctx.fillStyle = gf.color;
+          ctx.fillRect(-gf.w * 0.5, 0, gf.w, gf.h);
+          ctx.fillStyle = "#ffd166";
+          ctx.fillRect(-3, 0, 6, gf.h);
+          ctx.fillRect(-gf.w * 0.5, gf.h * 0.42, gf.w, 5);
+
+          ctx.shadowBlur = 0;
+          ctx.fillStyle = "rgba(255, 255, 255, 0.94)";
+          ctx.fillRect(-gf.w * 0.5 - 6, -18, gf.w + 12, 15);
+          ctx.fillStyle = "#1e293b";
+          ctx.font = "700 10px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(gf.label, 0, -7);
+          ctx.restore();
+        }
+        return;
+      }
+
+      // Fallback procedural si la imagen aún no carga
+      const horizonY = h * 0.78;
       const wallGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
       wallGrad.addColorStop(0, "#1c0e07");
       wallGrad.addColorStop(0.5, "#361b0c");
       wallGrad.addColorStop(1, "#241107");
       ctx.fillStyle = wallGrad;
       ctx.fillRect(0, 0, w, horizonY);
-
-      ctx.strokeStyle = "rgba(0, 0, 0, 0.22)";
-      ctx.lineWidth = 2;
-      for (let x = 50; x < w; x += 72) {
-        ctx.beginPath();
-        ctx.moveTo(x, 0);
-        ctx.lineTo(x, horizonY);
-        ctx.stroke();
-      }
-
       const floorGrad = ctx.createLinearGradient(0, horizonY, 0, h);
       floorGrad.addColorStop(0, "#4a2813");
       floorGrad.addColorStop(1, "#180b04");
       ctx.fillStyle = floorGrad;
       ctx.fillRect(0, horizonY, w, h - horizonY);
-
-      ctx.fillStyle = "#140904";
-      ctx.fillRect(0, 0, w, 42);
-
-      // Ventana nevada
-      const wx = w * 0.035;
-      const wy = h * 0.12;
-      const ww = Math.min(200, w * 0.14);
-      const wh = Math.min(240, h * 0.30);
-
-      ctx.fillStyle = "#07162c";
-      ctx.beginPath();
-      ctx.roundRect(wx, wy, ww, wh, 14);
-      ctx.fill();
-
-      ctx.save();
-      ctx.beginPath();
-      ctx.roundRect(wx, wy, ww, wh, 14);
-      ctx.clip();
-      for (const wf of windowFlakes) {
-        wf.y += wf.vy * (1 + workshopSnowBoost * 3);
-        if (wf.y > 1) wf.y = 0;
-        ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
-        ctx.beginPath();
-        ctx.arc(wx + wf.x * ww, wy + wf.y * wh, wf.r, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.restore();
-
-      ctx.strokeStyle = "#6b3d1e";
-      ctx.lineWidth = 7;
-      ctx.beginPath();
-      ctx.roundRect(wx, wy, ww, wh, 14);
-      ctx.moveTo(wx + ww * 0.5, wy);
-      ctx.lineTo(wx + ww * 0.5, wy + wh);
-      ctx.moveTo(wx, wy + wh * 0.5);
-      ctx.lineTo(wx + ww, wy + wh * 0.5);
-      ctx.stroke();
-
-      // Chimenea acogedora
-      const fx = w * 0.03;
-      const fw = Math.min(210, w * 0.15);
-      const fh = h * 0.25;
-      const fy = horizonY - fh;
-      ctx.fillStyle = "#572916";
-      ctx.fillRect(fx, fy, fw, fh);
-      ctx.fillStyle = "#160a05";
-      ctx.beginPath();
-      ctx.roundRect(fx + fw * 0.16, fy + fh * 0.22, fw * 0.68, fh * 0.78, [40, 40, 0, 0]);
-      ctx.fill();
-
-      const fireFlicker = 0.75 + 0.25 * Math.sin(now * 0.014) + mouthOpen * 0.22;
-      const fireGlow = ctx.createRadialGradient(fx + fw * 0.5, horizonY - 14, 6, fx + fw * 0.5, horizonY - 24, fw * 0.65);
-      fireGlow.addColorStop(0, `rgba(255, 235, 150, ${0.95 * fireFlicker})`);
-      fireGlow.addColorStop(0.45, `rgba(249, 115, 22, ${0.65 * fireFlicker})`);
-      fireGlow.addColorStop(1, "rgba(220, 38, 38, 0)");
-      ctx.fillStyle = fireGlow;
-      ctx.beginPath();
-      ctx.arc(fx + fw * 0.5, horizonY - 22, fw * 0.65, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Estanterías con regalos
-      const sx = w * 0.52;
-      const sw = w * 0.42;
-      [h * 0.22, h * 0.38].forEach((sy, idx) => {
-        ctx.fillStyle = "#5c3217";
-        ctx.fillRect(sx, sy, sw, 14);
-        for (let g = 0; g < 4; g++) {
-          const gx = sx + 24 + g * (sw * 0.23);
-          ctx.fillStyle = GIFT_COLORS[(g + idx * 2) % GIFT_COLORS.length];
-          ctx.fillRect(gx, sy - 42, 42, 42);
-          ctx.fillStyle = "#ffd166";
-          ctx.fillRect(gx + 18, sy - 42, 6, 42);
-          ctx.fillRect(gx, sy - 24, 42, 6);
-        }
-      });
-
-      // Cinta transportadora de regalos
-      const beltStartX = w * 0.96;
-      const beltEndX = w * 0.40;
-      const beltY = horizonY - 24;
-
-      ctx.fillStyle = "#292524";
-      ctx.beginPath();
-      ctx.roundRect(beltEndX, beltY, beltStartX - beltEndX, 26, 13);
-      ctx.fill();
-      ctx.strokeStyle = "#78716c";
-      ctx.lineWidth = 2;
-      ctx.stroke();
-
-      const rollShift = (now * 0.04) % 32;
-      ctx.fillStyle = "#a8a29e";
-      for (let rx = beltEndX + 16 + rollShift; rx < beltStartX - 16; rx += 32) {
-        ctx.beginPath();
-        ctx.arc(rx, beltY + 13, 5, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      for (let i = conveyorGifts.length - 1; i >= 0; i--) {
-        const gf = conveyorGifts[i];
-        gf.progress += 0.0018;
-        if (gf.progress >= 1) {
-          spawnGoldenSparks(beltEndX, beltY - 20, 14);
-          conveyorGifts.splice(i, 1);
-          continue;
-        }
-        const gx = beltStartX - (beltStartX - beltEndX - 30) * gf.progress;
-        const gy = beltY - gf.h;
-        ctx.fillStyle = gf.color;
-        ctx.fillRect(gx, gy, gf.w, gf.h);
-        ctx.fillStyle = "#ffd166";
-        ctx.fillRect(gx + gf.w * 0.44, gy, 5, gf.h);
-        ctx.fillRect(gx, gy + gf.h * 0.42, gf.w, 5);
-
-        ctx.fillStyle = "rgba(255, 255, 255, 0.92)";
-        ctx.fillRect(gx - 4, gy - 18, gf.w + 8, 15);
-        ctx.fillStyle = "#1e293b";
-        ctx.font = "700 10px sans-serif";
-        ctx.textAlign = "center";
-        ctx.fillText(gf.label, gx + gf.w * 0.5, gy - 7);
-      }
-
-      // Saco de regalos de Santa
-      ctx.fillStyle = "#991b1b";
-      ctx.beginPath();
-      ctx.ellipse(beltEndX - 12, horizonY - 26, 56, 46, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = "#fbbf24";
-      ctx.fillRect(beltEndX - 36, horizonY - 62, 48, 7);
-
-      // Luces colgantes
-      ctx.strokeStyle = "#14532d";
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(0, 42);
-      for (let seg = 1; seg <= 4; seg++) {
-        const x0 = ((seg - 1) / 4) * w;
-        const x1 = (seg / 4) * w;
-        ctx.quadraticCurveTo((x0 + x1) * 0.5, 86, x1, 42);
-      }
-      ctx.stroke();
-
-      const bulbColors = ["#ef4444", "#fbbf24", "#22c55e", "#38bdf8", "#a855f7"];
-      for (let i = 1; i <= 18; i++) {
-        const u = i / 19;
-        const bx = u * w;
-        const by = 48 + Math.abs(Math.sin(u * Math.PI * 4)) * 22;
-        const pulse = 0.6 + 0.4 * Math.sin(now * 0.005 + i);
-        ctx.fillStyle = bulbColors[i % bulbColors.length];
-        ctx.globalAlpha = pulse;
-        ctx.beginPath();
-        ctx.arc(bx, by, 6, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.globalAlpha = 1;
-      }
     }
 
     function drawAvatar(now) {
@@ -498,10 +472,60 @@
       const cx = (w < 900 ? w * 0.5 : w * 0.27) + santaOffsetX;
       const footY = h * 0.85 + santaOffsetY;
 
-      const bob = isSpeaking ? Math.sin(now * 0.007) * 3.5 : Math.sin(now * 0.002) * 1.5;
-      const gesture = isSpeaking ? Math.sin(now * 0.009) * (10 + mouthOpen * 18) : Math.sin(now * 0.002) * 3;
-      const pickupReach = santaAct === "pickup" ? 38 : 0;
-      const headTilt = santaAct === "approach" ? 12 : 0; // Inclina la cabeza para leer la carta
+      const laughBoost = (santaAct === "speaking" && santaPose === "belly_laugh") ? 1.85 : 1;
+      const bob = isSpeaking
+        ? Math.sin(now * 0.008) * 3.8 * laughBoost
+        : Math.sin(now * 0.0022) * 1.6;
+      const gesture = isSpeaking ? Math.sin(now * 0.0095) * (12 + mouthOpen * 20) : Math.sin(now * 0.0022) * 4;
+      const headTilt = santaAct === "approach"
+        ? 12
+        : (santaAct === "speaking" && santaPose === "belly_laugh" ? -4 + Math.sin(now * 0.015) * 3 : 0);
+
+      // Cálculo de ángulos de ambos brazos según Acto + Repertorio de Movimientos
+      let leftArmAngle = 16 + Math.sin(now * 0.0022) * 4;   // + = afuera izq, - = hacia el pecho
+      let rightArmAngle = -16 - Math.sin(now * 0.0022) * 4; // - = afuera der, + = hacia el pecho
+      let bodySway = Math.sin(now * 0.0018) * 0.015;
+
+      if (santaAct === "idle") {
+        // Saludo ocasional en reposo cada ~9 segundos
+        const waveCycle = (now % 9000) / 9000;
+        if (waveCycle > 0.78) {
+          rightArmAngle = -105 + Math.sin(now * 0.012) * 18;
+        }
+      } else if (santaAct === "pickup") {
+        leftArmAngle = -18;
+        rightArmAngle = -72 - Math.sin(now * 0.012) * 12;
+        bodySway = 0.035;
+      } else if (santaAct === "approach") {
+        leftArmAngle = -30;
+        rightArmAngle = 30;
+        bodySway = -0.02;
+      } else if (santaAct === "speaking") {
+        if (santaPose === "read_two_hands") {
+          leftArmAngle = -30 + gesture * 0.35;
+          rightArmAngle = 30 - gesture * 0.35;
+          bodySway = Math.sin(now * 0.004) * 0.02;
+        } else if (santaPose === "wave_welcome") {
+          leftArmAngle = -26 + gesture * 0.25;
+          rightArmAngle = -118 + Math.sin(now * 0.012) * 22;
+          bodySway = 0.025;
+        } else if (santaPose === "point_magic") {
+          leftArmAngle = -26 + gesture * 0.2;
+          rightArmAngle = -68 - Math.abs(gesture) * 0.85;
+          bodySway = 0.03;
+        } else if (santaPose === "belly_laugh") {
+          leftArmAngle = 38 + Math.sin(now * 0.016) * 16;
+          rightArmAngle = -38 - Math.sin(now * 0.016) * 16;
+          bodySway = Math.sin(now * 0.012) * 0.035;
+        } else if (santaPose === "celebrate") {
+          leftArmAngle = 128 + Math.sin(now * 0.011) * 15;
+          rightArmAngle = -128 - Math.sin(now * 0.011) * 15;
+          bodySway = Math.sin(now * 0.008) * 0.03;
+        }
+      } else if (santaAct === "retreat") {
+        leftArmAngle = 22;
+        rightArmAngle = -22;
+      }
 
       blinkTimer += 1;
       if (blinkTimer > 190) isBlinking = true;
@@ -538,44 +562,10 @@
       ctx.roundRect(6, -60, 44, 14, 6);
       ctx.fill();
 
-      // Brazo izquierdo (sostiene la carta cuando está abierta)
       ctx.save();
-      ctx.translate(-72, -318 + bob);
-      const leftArmAngle = letterOpenAmt > 0.2 ? -38 : (-12 + gesture * 0.4);
-      ctx.rotate(leftArmAngle * (Math.PI / 180));
-      ctx.fillStyle = "#dc2626";
-      ctx.beginPath();
-      ctx.roundRect(-18, 0, 34, 110, 16);
-      ctx.fill();
-      ctx.fillStyle = "#f8fafc";
-      ctx.beginPath();
-      ctx.roundRect(-20, 96, 38, 16, 8);
-      ctx.fill();
-      ctx.fillStyle = "#ffffff";
-      ctx.beginPath();
-      ctx.arc(0, 122, 18, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
+      ctx.rotate(bodySway);
 
-      // Brazo derecho (toma la carta en pickup, gesticula en speaking)
-      ctx.save();
-      ctx.translate(72, -318 + bob);
-      ctx.rotate((-24 - gesture * 1.1 - pickupReach) * (Math.PI / 180));
-      ctx.fillStyle = "#dc2626";
-      ctx.beginPath();
-      ctx.roundRect(-16, 0, 34, 112, 16);
-      ctx.fill();
-      ctx.fillStyle = "#f8fafc";
-      ctx.beginPath();
-      ctx.roundRect(-18, 98, 38, 16, 8);
-      ctx.fill();
-      ctx.fillStyle = "#ffffff";
-      ctx.beginPath();
-      ctx.arc(0, 124, 18, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-
-      // Abrigo rojo
+      // Abrigo rojo (dibujado ANTES de ambos brazos para que ninguno quede oculto)
       ctx.fillStyle = "#dc2626";
       ctx.beginPath();
       ctx.moveTo(-74, -342 + bob);
@@ -597,6 +587,50 @@
       ctx.strokeStyle = "#fbbf24";
       ctx.lineWidth = 6;
       ctx.strokeRect(-22, -224 + bob, 44, 34);
+
+      // Brazo izquierdo (visible al frente del abrigo)
+      ctx.save();
+      ctx.translate(-74, -322 + bob);
+      ctx.rotate(leftArmAngle * (Math.PI / 180));
+      ctx.fillStyle = "#dc2626";
+      ctx.strokeStyle = "#991b1b";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(-17, 0, 34, 110, 16);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#f8fafc";
+      ctx.beginPath();
+      ctx.roundRect(-19, 96, 38, 16, 8);
+      ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(0, 122, 18, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Brazo derecho (visible al frente del abrigo)
+      ctx.save();
+      ctx.translate(74, -322 + bob);
+      ctx.rotate(rightArmAngle * (Math.PI / 180));
+      ctx.fillStyle = "#dc2626";
+      ctx.strokeStyle = "#991b1b";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(-17, 0, 34, 112, 16);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#f8fafc";
+      ctx.beginPath();
+      ctx.roundRect(-19, 98, 38, 16, 8);
+      ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(0, 124, 18, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      ctx.restore(); // Fin de inclinación de torso
 
       // Carta dorada en manos de Santa (Storyboard pickup -> approach -> speaking)
       if (letterOpenAmt > 0.05) {
@@ -927,6 +961,14 @@
       lastActivityAt = Date.now();
       if (wish.id) readHistoryIds.add(wish.id);
 
+      // Seleccionar movimiento inicial variado para este deseo
+      if (wish.isGoldenDraw) {
+        santaPose = "celebrate";
+      } else {
+        const candidates = SANTA_POSES.filter((p) => p !== santaPose);
+        santaPose = candidates[Math.floor(Math.random() * candidates.length)];
+      }
+
       // Acto 1: Toma la carta y genera respuesta IA en paralelo
       santaAct = "pickup";
       const scriptPromise = buildSantaReply(wish);
@@ -939,10 +981,15 @@
         new Promise((r) => setTimeout(r, 850))
       ]);
 
-      // Acto 3: Habla con Lip-Sync y Auto-Ducking de música
+      // Acto 3: Habla con Lip-Sync, repertorio de gestos y Auto-Ducking de música
       if (!skipRequested && !stagePausedIA) {
         santaAct = "speaking";
         setSpeakingUI(true, wish, script);
+        const poseTimer = setInterval(() => {
+          if (santaAct !== "speaking" || skipRequested) return;
+          const next = SANTA_POSES.filter((p) => p !== santaPose);
+          santaPose = next[Math.floor(Math.random() * next.length)];
+        }, 3200);
         try {
           if (backendProvider !== "none") {
             await speakWithBackend(script);
@@ -956,6 +1003,8 @@
           } else {
             await new Promise((r) => setTimeout(r, 3500));
           }
+        } finally {
+          clearInterval(poseTimer);
         }
       }
 

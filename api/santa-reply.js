@@ -4,39 +4,55 @@ export default async function handler(req, res) {
     return;
   }
 
-  const OPENAI_API_KEY = process.env.OPENAI_API_KEY || process.env.OPEN_AI || "";
+  const OPENAI_API_KEY = (process.env.OPENAI_API_KEY || process.env.OPEN_AI || "").trim();
 
-  const FALLBACK_INTROS = [
+  const INTROS = [
     "¡Miren qué hermoso mensaje acaba de llegar al taller!",
-    "¡Qué alegría leer esto desde la esfera mágica!",
-    "¡Oh, qué lindo deseo nos acaban de enviar!",
-    "¡Atención en el taller, tenemos un mensaje muy especial!",
-    "¡Ho, ho, ho! Escuchen con cariño este deseo navideño:"
+    "¡Qué alegría recibir esta carta en nuestra esfera mágica!",
+    "¡Atención en el taller, tenemos un deseo muy especial!",
+    "¡Oh, qué lindo sobre dorado acaba de aterrizar en mi saco!",
+    "¡Escuchen con mucho cariño este deseo navideño!",
+    "¡Desde el Polo Norte saludamos con una sonrisa gigante!",
+    "¡Vaya sorpresa tan linda nos llegó por la esfera!",
+    "¡Mis duendes acaban de envolver este mensaje con polvo de estrellas!",
+    "¡Qué emoción leer estas palabras junto a la chimenea!",
+    "¡Tenemos una nueva carta brillante esperando ser escuchada!",
+    "¡Ho, ho, ho! Miren quién nos escribió hace un instante:",
+    "¡Qué momento tan cálido en el taller, escuchen esto!"
   ];
 
-  const FALLBACK_CLOSINGS = [
+  const CLOSINGS = [
     "¡Lo guardaré con mucho cariño para que se cumpla esta Navidad!",
     "¡Que la magia de estas fiestas abrace a toda tu familia!",
     "¡Qué noble intención, un abrazo enorme desde el Polo Norte!",
-    "¡Mis duendes ya tomaron nota de este hermoso deseo!"
+    "¡Mis duendes ya tomaron nota de este hermoso deseo!",
+    "¡Que esa ilusión brille tanto como la estrella del árbol!",
+    "¡Muchas gracias por compartir tu corazón en esta noche tan especial!",
+    "¡Ojalá cada palabra de este deseo se haga realidad muy pronto!",
+    "¡Desde el taller te enviamos los mejores deseos y mucha alegría!",
+    "¡Qué espíritu navideño tan hermoso, felicidades!",
+    "¡La esfera mágica ya guardó tu deseo entre sus copos de nieve!"
   ];
+
+  let author = "Un amigo";
+  let message = "";
 
   try {
     const body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : (req.body || {});
-    const author = String(body.author || "Amigo").trim().slice(0, 36);
-    const message = String(body.message || "").trim().slice(0, 140);
+    author = String(body.author || "Un amigo").trim().slice(0, 36) || "Un amigo";
+    message = String(body.message || "").trim().slice(0, 140);
 
     if (!message) {
       res.status(400).json({ error: "Mensaje vacío" });
       return;
     }
 
-    const randIntro = FALLBACK_INTROS[Math.floor(Math.random() * FALLBACK_INTROS.length)];
-    const randClosing = FALLBACK_CLOSINGS[Math.floor(Math.random() * FALLBACK_CLOSINGS.length)];
+    const randIntro = INTROS[Math.floor(Math.random() * INTROS.length)];
+    const randClosing = CLOSINGS[Math.floor(Math.random() * CLOSINGS.length)];
     const fallbackScript = `${randIntro} ${author} desea: ${message}. ${randClosing}`;
 
     if (!OPENAI_API_KEY) {
-      res.status(200).json({ script: fallbackScript, ai: false });
+      res.status(200).json({ script: fallbackScript, intro: randIntro, closing: randClosing, ai: false });
       return;
     }
 
@@ -48,43 +64,49 @@ export default async function handler(req, res) {
       },
       body: JSON.stringify({
         model: "gpt-4o-mini",
-        temperature: 0.95,
-        max_tokens: 150,
+        temperature: 1.0,
+        max_tokens: 130,
+        response_format: { type: "json_object" },
         messages: [
           {
             role: "system",
             content:
               "Eres Santa Claus en tu taller de juguetes leyendo deseos navideños en vivo. " +
-              "Debes responder en español con un guion breve y natural que SIEMPRE incluya:\n" +
-              "1) Una introducción corta y VARIADA (NO empieces siempre igual ni abuses de 'Jo, jo, jo'; varía entre saludos espontáneos como '¡Qué emoción!', 'Miren lo que nos escribe...', '¡Vaya, qué lindo!', 'Desde el taller saludamos a...', etc.).\n" +
-              "2) La lectura TEXTUAL del deseo de la persona (diciendo su nombre y leyendo su deseo completo).\n" +
-              "3) Un cierre cálido y diferente de 1 frase corta.\n" +
-              "Máximo 320 caracteres en total."
+              "Devuelve un JSON con exactamente 2 claves: \"intro\" y \"closing\".\n" +
+              "- \"intro\": Una frase corta, espontánea y MUY VARIADA en español para presentar la carta (NO uses siempre 'Jo, jo, jo'; varía con expresiones cálidas, distintas cada vez). Máximo 90 caracteres.\n" +
+              "- \"closing\": Una reacción cálida, personalizada al tema del deseo que escribió la persona, en 1 frase corta. Máximo 110 caracteres."
           },
           {
             role: "user",
-            content: `Autor: ${author}\nDeseo textual a leer: "${message}"`
+            content: `Autor: ${author}\nDeseo: "${message}"`
           }
         ]
       })
     });
 
     if (!resp.ok) {
-      res.status(200).json({ script: fallbackScript, ai: false });
+      res.status(200).json({ script: fallbackScript, intro: randIntro, closing: randClosing, ai: false });
       return;
     }
 
     const data = await resp.json();
-    let script = data?.choices?.[0]?.message?.content?.trim() || fallbackScript;
-    // Asegurar que si el modelo resumió demasiado, el deseo textual siempre esté presente
-    if (!script.toLowerCase().includes(message.slice(0, Math.min(18, message.length)).toLowerCase())) {
-      script = `${randIntro} ${author} dice: "${message}". ${script}`;
-    }
-    res.status(200).json({ script: script.slice(0, 340), ai: true });
+    const rawJson = data?.choices?.[0]?.message?.content || "{}";
+    let parsed = {};
+    try { parsed = JSON.parse(rawJson); } catch { parsed = {}; }
+
+    const intro = (parsed.intro || randIntro).trim();
+    const closing = (parsed.closing || randClosing).trim();
+    const script = `${intro} ${author} desea: "${message}". ${closing}`;
+
+    res.status(200).json({ script: script.slice(0, 380), intro, closing, ai: true });
   } catch {
-    const randIntro = FALLBACK_INTROS[Math.floor(Math.random() * FALLBACK_INTROS.length)];
+    const randIntro = INTROS[Math.floor(Math.random() * INTROS.length)];
+    const randClosing = CLOSINGS[Math.floor(Math.random() * CLOSINGS.length)];
+    const safeWish = message ? `${author} desea: "${message}".` : "Tenemos un hermoso deseo navideño.";
     res.status(200).json({
-      script: `${randIntro} ¡Qué hermoso deseo navideño acabamos de recibir!`,
+      script: `${randIntro} ${safeWish} ${randClosing}`,
+      intro: randIntro,
+      closing: randClosing,
       ai: false
     });
   }

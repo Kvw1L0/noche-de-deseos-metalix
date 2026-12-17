@@ -743,6 +743,14 @@
     }
   }
 
+  const CLIENT_INTROS = [
+    "¡Miren qué lindo mensaje acaba de llegar!",
+    "¡Qué alegría leer esta carta desde la esfera!",
+    "¡Atención en el taller, escuchen este deseo!",
+    "¡Oh, qué hermoso mensaje nos acaban de enviar!",
+    "¡Desde el taller de Santa saludamos con cariño!"
+  ];
+
   async function buildSantaReply(wish) {
     if (wish.id === "_welcome") return wish.message;
     try {
@@ -756,9 +764,10 @@
         if (data.script) return data.script;
       }
     } catch {
-      // Fallback
+      // Fallback variado
     }
-    return `¡Miren qué hermoso mensaje! ${wish.author} desea: ${wish.message}`;
+    const intro = CLIENT_INTROS[Math.floor(Math.random() * CLIENT_INTROS.length)];
+    return `${intro} ${wish.author} desea: "${wish.message}". ¡Que la magia de la Navidad lo haga realidad!`;
   }
 
   async function speakWithBackend(text) {

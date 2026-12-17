@@ -4,10 +4,10 @@ export default async function handler(req, res) {
     return;
   }
 
-  const ELEVENLABS_API_KEY = process.env.ELEVENLABS_API_KEY || process.env.ELEVEN_LABS || "";
-  const ELEVENLABS_VOICE_ID = process.env.ELEVENLABS_VOICE_ID || "oQL5kq26ctJzupM0mJot";
-  const OPENAI_API_KEY = process.env.OPENAI_API_KEY || process.env.OPEN_AI || "";
-  const OPENAI_TTS_VOICE = process.env.OPENAI_TTS_VOICE || "onyx";
+  const ELEVENLABS_API_KEY = (process.env.ELEVENLABS_API_KEY || process.env.ELEVEN_LABS || "").trim();
+  const ELEVENLABS_VOICE_ID = (process.env.ELEVENLABS_VOICE_ID || "oQL5kq26ctJzupM0mJot").trim();
+  const OPENAI_API_KEY = (process.env.OPENAI_API_KEY || process.env.OPEN_AI || "").trim();
+  const OPENAI_TTS_VOICE = (process.env.OPENAI_TTS_VOICE || "onyx").trim();
 
   try {
     const body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : (req.body || {});

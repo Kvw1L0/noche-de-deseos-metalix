@@ -92,7 +92,7 @@ export default async function handler(req, res) {
     });
 
     if (!resp.ok) {
-      res.status(200).json({ script: fallbackScript, intro: randIntro, closing: randClosing, ai: false });
+      res.status(200).json({ script: fallbackScript, intro: randIntro, closing: randClosing, ai: false, openaiStatus: resp.status });
       return;
     }
 

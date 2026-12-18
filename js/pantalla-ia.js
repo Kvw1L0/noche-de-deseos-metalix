@@ -250,6 +250,10 @@
   loadSprite("duende_34", "assets/sprites/duende_34.png");
   loadSprite("duende_avion", "assets/sprites/duende_avion.png");
   loadSprite("duende_baston", "assets/sprites/duende_baston.png");
+  loadSprite("duende_azul_frente", "assets/sprites/duende_azul_frente.png");
+  loadSprite("duende_azul_34", "assets/sprites/duende_azul_34.png");
+  loadSprite("duende_azul_avion", "assets/sprites/duende_azul_avion.png");
+  loadSprite("duende_azul_baston", "assets/sprites/duende_azul_baston.png");
 
   const RIG_PIECES = [
     "Pierna_I", "Pierna_D", "Abrigo", "Cinturon",
@@ -479,23 +483,27 @@
           ctx.restore();
         }
 
-        // Capa 5b: Duende 2 al otro lado de Santa, interactuando con el árbol de Navidad
-        const elf2Cycle = Math.floor((now + 1400) / (isSpeaking ? 2000 : 3800)) % 3;
+        // Capa 5b: Duende Azul al otro lado de Santa, interactuando con esferas y regalos del árbol
+        const elf2Cycle = Math.floor((now + 1400) / (isSpeaking ? 2000 : 3600)) % 3;
         const elf2Key = isSpeaking
-          ? (elf2Cycle === 0 ? "duende_baston" : (elf2Cycle === 1 ? "duende_34" : "duende_avion"))
-          : (elf2Cycle === 0 ? "duende_34" : (elf2Cycle === 1 ? "duende_avion" : "duende_frente"));
-        const elf2Entry = SPRITES[elf2Key] || SPRITES.duende_34;
+          ? (elf2Cycle === 0 ? "duende_azul_baston" : (elf2Cycle === 1 ? "duende_azul_34" : "duende_azul_avion"))
+          : (elf2Cycle === 0 ? "duende_azul_34" : (elf2Cycle === 1 ? "duende_azul_avion" : "duende_azul_frente"));
+        const elf2Entry = SPRITES[elf2Key] || SPRITES.duende_azul_34;
         if (elf2Entry && elf2Entry.ready && elf2Entry.img.naturalWidth > 0) {
-          const elf2X = toX(0.625);
+          const treeFocusX = toX(0.715);
+          const treeFocusY = toY(0.745);
+          // Oscila suavemente entre los regalos de la base y las esferas del árbol
+          const patrol = Math.sin(now * 0.0011) * 0.016;
+          const elf2X = toX(0.625 + patrol);
           const elf2Y = toY(0.790);
           const elf2H = Math.min(h * 0.28, drawH * 0.28);
           const elf2W = elf2H * (elf2Entry.img.naturalWidth / elf2Entry.img.naturalHeight);
           const elf2Jump = isSpeaking
-            ? Math.abs(Math.sin(now * 0.0078 + 1.2)) * 11
-            : Math.abs(Math.sin(now * 0.0026 + 1.0)) * 3.5;
+            ? Math.abs(Math.sin(now * 0.0078 + 1.2)) * 12
+            : Math.abs(Math.sin(now * 0.0028 + 1.0)) * 4;
           const elf2Tilt = isSpeaking
-            ? Math.sin(now * 0.006 + 1.2) * 0.055
-            : Math.sin(now * 0.0021 + 1.0) * 0.025;
+            ? Math.sin(now * 0.006 + 1.2) * 0.06
+            : Math.sin(now * 0.0022 + 1.0) * 0.03;
 
           ctx.save();
           ctx.fillStyle = "rgba(0, 0, 0, 0.26)";
@@ -506,6 +514,30 @@
           ctx.translate(elf2X, elf2Y - elf2Jump);
           ctx.rotate(elf2Tilt);
           ctx.drawImage(elf2Entry.img, -elf2W * 0.5, -elf2H, elf2W, elf2H);
+          ctx.restore();
+
+          // Destellos en las esferas y regalos del árbol cuando el duende azul interactúa
+          ctx.save();
+          ctx.globalCompositeOperation = "lighter";
+          const treeOrnaments = [
+            [treeFocusX - drawW * 0.045, treeFocusY - drawH * 0.22],
+            [treeFocusX + drawW * 0.035, treeFocusY - drawH * 0.27],
+            [treeFocusX - drawW * 0.055, treeFocusY - drawH * 0.12],
+            [treeFocusX + drawW * 0.048, treeFocusY - drawH * 0.14],
+            [treeFocusX - drawW * 0.040, treeFocusY - drawH * 0.04],
+            [treeFocusX + drawW * 0.025, treeFocusY - drawH * 0.04]
+          ];
+          treeOrnaments.forEach(([ox, oy], idx) => {
+            const p = 0.25 + 0.75 * Math.abs(Math.sin(now * 0.0045 + idx * 1.3));
+            const orad = 14 * scale * (0.75 + 0.45 * p);
+            const og = ctx.createRadialGradient(ox, oy, 1, ox, oy, orad);
+            og.addColorStop(0, `rgba(255, 245, 190, ${0.75 * p})`);
+            og.addColorStop(1, "rgba(251, 191, 36, 0)");
+            ctx.fillStyle = og;
+            ctx.beginPath();
+            ctx.arc(ox, oy, orad, 0, Math.PI * 2);
+            ctx.fill();
+          });
           ctx.restore();
         }
 
@@ -742,7 +774,7 @@
         drawPiece("Abrigo");
         drawPiece("Cinturon");
 
-        // Cabeza articulada (600, 714)
+        // Cabeza Parte A: Pelo, orejas, cara, ojos, cejas y gorro (detrás de brazos)
         ctx.save();
         pivotRotate(600, 714, headTilt);
         drawPiece("Pelo");
@@ -778,7 +810,71 @@
         drawPiece("Ceja_D");
         ctx.restore();
 
-        // Barba + Boca (visema Lip-Sync) + Bigote + Nariz
+        // Gorro + Pompón con movimiento secundario
+        ctx.save();
+        pivotRotate(600, 318, -headTilt * 0.4 + Math.sin(now * 0.004) * 1.5);
+        drawPiece("Copa");
+        drawPiece("Pliegue");
+        drawPiece("Borde_gorro");
+        ctx.save();
+        pivotRotate(994, 411, Math.sin(now * 0.007) * (isSpeaking ? 9 : 3));
+        drawPiece("Pompon");
+        ctx.restore();
+        ctx.restore();
+        ctx.restore(); // Fin Cabeza Parte A
+
+        // Brazo Izquierdo (delante del gorro, debajo de la barba)
+        ctx.save();
+        pivotRotate(424, 713, lShoulder);
+        drawPiece("Manga_alta_I");
+        ctx.save();
+        pivotRotate(303, 794, lElbow);
+        drawPiece("Manga_baja_I");
+        drawPiece("Manopla_I");
+        drawPiece("Puno_I");
+        ctx.restore();
+        ctx.restore();
+
+        // Brazo Derecho (delante del gorro, debajo de la barba)
+        ctx.save();
+        pivotRotate(776, 713, rShoulder);
+        drawPiece("Manga_alta_D");
+        ctx.save();
+        pivotRotate(897, 794, rElbow);
+        drawPiece("Manga_baja_D");
+        drawPiece("Manopla_D");
+        drawPiece("Puno_D");
+        ctx.restore();
+        ctx.restore();
+
+        // Carta dorada ampliada en manos de Santa cuando lee/se acerca
+        if (letterOpenAmt > 0.08 && (santaPose === "read_two_hands" || santaAct === "approach")) {
+          ctx.save();
+          ctx.globalAlpha = Math.min(1, letterOpenAmt);
+          ctx.shadowColor = "#FFD166";
+          ctx.shadowBlur = 30 * letterOpenAmt;
+          ctx.fillStyle = "#fef3c7";
+          ctx.strokeStyle = "#d97706";
+          ctx.lineWidth = 7;
+          ctx.beginPath();
+          ctx.roundRect(445, 735, 310, 215, 22);
+          ctx.fill();
+          ctx.stroke();
+          ctx.shadowBlur = 0;
+          ctx.strokeStyle = "#92400e";
+          ctx.lineWidth = 6;
+          for (let ly = 785; ly <= 905; ly += 30) {
+            ctx.beginPath();
+            ctx.moveTo(490, ly);
+            ctx.lineTo(710, ly);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        // Cabeza Parte B: Barba, boca, bigote y nariz (siempre por delante de los brazos)
+        ctx.save();
+        pivotRotate(600, 714, headTilt);
         drawPiece("Barba");
         drawPiece(mouthPiece);
 
@@ -793,69 +889,7 @@
         ctx.restore();
 
         drawPiece("Nariz");
-
-        // Gorro + Pompón con movimiento secundario
-        ctx.save();
-        pivotRotate(600, 318, -headTilt * 0.4 + Math.sin(now * 0.004) * 1.5);
-        drawPiece("Copa");
-        drawPiece("Pliegue");
-        drawPiece("Borde_gorro");
-        ctx.save();
-        pivotRotate(994, 411, Math.sin(now * 0.007) * (isSpeaking ? 9 : 3));
-        drawPiece("Pompon");
-        ctx.restore();
-        ctx.restore();
-
-        ctx.restore(); // Fin Cabeza
-
-        // Brazo Izquierdo (dibujado después del gorro para que al saludar quede por delante)
-        ctx.save();
-        pivotRotate(424, 713, lShoulder);
-        drawPiece("Manga_alta_I");
-        ctx.save();
-        pivotRotate(303, 794, lElbow);
-        drawPiece("Manga_baja_I");
-        drawPiece("Manopla_I");
-        drawPiece("Puno_I");
-        ctx.restore();
-        ctx.restore();
-
-        // Brazo Derecho (dibujado después del gorro para que al saludar quede por delante)
-        ctx.save();
-        pivotRotate(776, 713, rShoulder);
-        drawPiece("Manga_alta_D");
-        ctx.save();
-        pivotRotate(897, 794, rElbow);
-        drawPiece("Manga_baja_D");
-        drawPiece("Manopla_D");
-        drawPiece("Puno_D");
-        ctx.restore();
-        ctx.restore();
-
-        // Carta dorada brillante cuando lee/se acerca
-        if (letterOpenAmt > 0.08 && (santaPose === "read_two_hands" || santaAct === "approach")) {
-          ctx.save();
-          ctx.globalAlpha = Math.min(1, letterOpenAmt);
-          ctx.shadowColor = "#FFD166";
-          ctx.shadowBlur = 26 * letterOpenAmt;
-          ctx.fillStyle = "#fef3c7";
-          ctx.strokeStyle = "#d97706";
-          ctx.lineWidth = 6;
-          ctx.beginPath();
-          ctx.roundRect(485, 760, 230, 165, 18);
-          ctx.fill();
-          ctx.stroke();
-          ctx.shadowBlur = 0;
-          ctx.strokeStyle = "#92400e";
-          ctx.lineWidth = 5;
-          for (let ly = 805; ly <= 885; ly += 26) {
-            ctx.beginPath();
-            ctx.moveTo(525, ly);
-            ctx.lineTo(675, ly);
-            ctx.stroke();
-          }
-          ctx.restore();
-        }
+        ctx.restore(); // Fin Cabeza Parte B
 
         ctx.restore(); // Fin Torso
         ctx.restore(); // Fin Rig

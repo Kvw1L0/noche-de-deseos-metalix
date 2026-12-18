@@ -210,13 +210,13 @@
 
   function getMouthOpenAmount(now) {
     if (!isSpeaking) return 0;
-    if (analyser && freqData) {
+    if (currentAudio && !currentAudio.paused && analyser && freqData) {
       analyser.getByteFrequencyData(freqData);
       let sum = 0;
       const bins = Math.min(10, freqData.length);
       for (let i = 1; i < bins; i++) sum += freqData[i];
-      const energy = Math.min(1, sum / ((bins - 1) * 145));
-      if (energy > 0.02) return energy;
+      const energy = Math.min(1, sum / ((bins - 1) * 130));
+      return energy > 0.015 ? energy : 0;
     }
     simulatedMouth = 0.25 + 0.55 * Math.abs(Math.sin(now * 0.016)) * Math.abs(Math.cos(now * 0.009));
     return simulatedMouth;
@@ -972,7 +972,7 @@
     return `${intro} ${wish.author} desea: "${wish.message}". ¡Que la magia de la Navidad lo haga realidad!`;
   }
 
-  async function speakWithBackend(text) {
+  async function speakWithBackend(text, onStart) {
     const resp = await fetch(`${apiBase}/api/tts`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -1003,6 +1003,14 @@
         // Reproducción directa
       }
 
+      let started = false;
+      const fireStart = () => {
+        if (!started) {
+          started = true;
+          if (typeof onStart === "function") onStart();
+        }
+      };
+
       const cleanup = () => {
         if (currentAudio === audio) currentAudio = null;
         if (skipCurrentResolver === finish) skipCurrentResolver = null;
@@ -1011,9 +1019,10 @@
       const finish = () => { cleanup(); resolve(); };
       skipCurrentResolver = finish;
 
+      audio.onplaying = fireStart;
       audio.onended = finish;
       audio.onerror = () => { cleanup(); reject(new Error("Audio playback error")); };
-      audio.play().catch((err) => {
+      audio.play().then(fireStart).catch((err) => {
         cleanup();
         unlockAudioBtn?.classList.remove("is-unlocked");
         audioUnlocked = false;
@@ -1022,9 +1031,10 @@
     });
   }
 
-  function speakWithBrowser(text) {
+  function speakWithBrowser(text, onStart) {
     return new Promise((resolve) => {
       if (!("speechSynthesis" in window)) {
+        if (typeof onStart === "function") onStart();
         setTimeout(resolve, 2500);
         return;
       }
@@ -1039,6 +1049,7 @@
       if (maleEs) utter.voice = maleEs;
       utter.volume = stagePausedIA ? 0 : Math.max(0, Math.min(1, voiceVolumeIA));
       skipCurrentResolver = resolve;
+      utter.onstart = () => { if (typeof onStart === "function") onStart(); };
       utter.onend = () => { if (skipCurrentResolver === resolve) skipCurrentResolver = null; resolve(); };
       utter.onerror = () => { if (skipCurrentResolver === resolve) skipCurrentResolver = null; resolve(); };
       window.speechSynthesis.speak(utter);
@@ -1068,42 +1079,47 @@
         santaPose = candidates[Math.floor(Math.random() * candidates.length)];
       }
 
-      // Acto 1: Toma la carta y genera respuesta IA en paralelo
+      // Acto 1: Recibe el deseo de la esfera
       santaAct = "pickup";
       const scriptPromise = buildSantaReply(wish);
-      await new Promise((r) => setTimeout(r, 750));
+      await new Promise((r) => setTimeout(r, 700));
 
-      // Acto 2: Se acerca a cámara y abre la carta para leerla
+      // Acto 2: Sostiene y lee la carta en silencio mientras se genera el audio
       santaAct = "approach";
       const [script] = await Promise.all([
         scriptPromise,
-        new Promise((r) => setTimeout(r, 850))
+        new Promise((r) => setTimeout(r, 750))
       ]);
+      setSpeakingUI(false, wish, script);
 
-      // Acto 3: Habla con Lip-Sync, repertorio de gestos y Auto-Ducking de música
+      // Acto 3: Habla con Lip-Sync sincronizado exactamente al inicio del audio
       if (!skipRequested && !stagePausedIA) {
-        santaAct = "speaking";
-        setSpeakingUI(true, wish, script);
-        const poseTimer = setInterval(() => {
-          if (santaAct !== "speaking" || skipRequested) return;
-          const next = SANTA_POSES.filter((p) => p !== santaPose);
-          santaPose = next[Math.floor(Math.random() * next.length)];
-        }, 3200);
+        let poseTimer = null;
+        const startSpeakingPhase = () => {
+          if (skipRequested || stagePausedIA) return;
+          santaAct = "speaking";
+          setSpeakingUI(true, wish, script);
+          poseTimer = setInterval(() => {
+            if (santaAct !== "speaking" || skipRequested) return;
+            const next = SANTA_POSES.filter((p) => p !== santaPose);
+            santaPose = next[Math.floor(Math.random() * next.length)];
+          }, 3200);
+        };
         try {
           if (backendProvider !== "none") {
-            await speakWithBackend(script);
+            await speakWithBackend(script, startSpeakingPhase);
           } else {
-            await speakWithBrowser(script);
+            await speakWithBrowser(script, startSpeakingPhase);
           }
         } catch (err) {
           console.warn("Reproducción IA falló o requiere clic para audio:", err?.message || err);
           if (backendProvider === "none") {
-            await speakWithBrowser(script);
+            await speakWithBrowser(script, startSpeakingPhase);
           } else {
             await new Promise((r) => setTimeout(r, 3500));
           }
         } finally {
-          clearInterval(poseTimer);
+          if (poseTimer) clearInterval(poseTimer);
         }
       }
 

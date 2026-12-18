@@ -235,15 +235,25 @@
   let santaPose = "read_two_hands";
   const SANTA_POSES = ["read_two_hands", "wave_welcome", "point_magic", "belly_laugh", "celebrate"];
 
-  const workshopBgImg = new Image();
-  let workshopBgReady = false;
-  workshopBgImg.onload = () => { workshopBgReady = true; };
-  workshopBgImg.src = "assets/bg/taller_santa.png";
-
-  const elfImg = new Image();
-  let elfReady = false;
-  elfImg.onload = () => { elfReady = true; };
-  elfImg.src = "assets/sprites/duende.png";
+  const SPRITES = {};
+  function loadSprite(key, src) {
+    const img = new Image();
+    const entry = { img, ready: false };
+    img.onload = () => { entry.ready = true; };
+    img.src = src;
+    SPRITES[key] = entry;
+  }
+  loadSprite("bg", "assets/bg/taller_santa2.png");
+  loadSprite("banco", "assets/sprites/banco_taller.png");
+  loadSprite("arbol", "assets/sprites/arbol_taller.png");
+  loadSprite("santa_frente", "assets/sprites/santa_frente.png");
+  loadSprite("santa_34", "assets/sprites/santa_34.png");
+  loadSprite("santa_saco", "assets/sprites/santa_saco.png");
+  loadSprite("santa_lista", "assets/sprites/santa_lista.png");
+  loadSprite("duende_frente", "assets/sprites/duende_frente.png");
+  loadSprite("duende_34", "assets/sprites/duende_34.png");
+  loadSprite("duende_avion", "assets/sprites/duende_avion.png");
+  loadSprite("duende_baston", "assets/sprites/duende_baston.png");
 
   const conveyorGifts = [];
   const workshopSparks = [];
@@ -309,9 +319,10 @@
     }));
 
     function drawWorkshopBackground(now, mouthOpen) {
-      if (workshopBgReady && workshopBgImg.naturalWidth > 0) {
-        const imgW = workshopBgImg.naturalWidth;
-        const imgH = workshopBgImg.naturalHeight;
+      const bgEntry = SPRITES.bg;
+      if (bgEntry && bgEntry.ready && bgEntry.img.naturalWidth > 0) {
+        const imgW = bgEntry.img.naturalWidth;
+        const imgH = bgEntry.img.naturalHeight;
         const scale = Math.max(w / imgW, h / imgH);
         const drawW = imgW * scale;
         const drawH = imgH * scale;
@@ -320,142 +331,151 @@
         const toX = (nx) => dx + nx * drawW;
         const toY = (ny) => dy + ny * drawH;
 
-        ctx.drawImage(workshopBgImg, dx, dy, drawW, drawH);
+        ctx.drawImage(bgEntry.img, dx, dy, drawW, drawH);
 
-        // Capa animada 1: Nieve cayendo detrás de las 5 ventanas arqueadas
-        const windows = [
-          { x: 0.415, y: 0.195, w: 0.170, h: 0.360 }, // Ventana central grande
-          { x: 0.198, y: 0.315, w: 0.070, h: 0.228 }, // Ventana media izq
-          { x: 0.734, y: 0.315, w: 0.068, h: 0.228 }, // Ventana media der
-          { x: 0.048, y: 0.255, w: 0.105, h: 0.085 }, // Ventana esquina izq
-          { x: 0.855, y: 0.255, w: 0.105, h: 0.085 }  // Ventana esquina der
-        ];
+        // Capa 1: Nieve cayendo dentro de la ventana central arqueada de taller_santa2
+        const winX = toX(0.340);
+        const winY = toY(0.145);
+        const winW = 0.302 * drawW;
+        const winH = 0.395 * drawH;
         for (const wf of windowFlakes) {
           wf.y += wf.vy * (1 + workshopSnowBoost * 2.5);
           if (wf.y > 1) wf.y = 0;
         }
         ctx.save();
         ctx.beginPath();
-        for (const win of windows) {
-          const rx = toX(win.x);
-          const ry = toY(win.y);
-          const rw = win.w * drawW;
-          const rh = win.h * drawH;
-          ctx.roundRect(rx, ry, rw, rh, [rw * 0.48, rw * 0.48, 4, 4]);
-        }
+        ctx.roundRect(winX, winY, winW, winH, [winW * 0.48, winW * 0.48, 8, 8]);
         ctx.clip();
-        ctx.fillStyle = "rgba(255, 255, 255, 0.82)";
-        for (const win of windows) {
-          const rx = toX(win.x);
-          const ry = toY(win.y);
-          const rw = win.w * drawW;
-          const rh = win.h * drawH;
-          for (let i = 0; i < windowFlakes.length; i++) {
-            const wf = windowFlakes[i];
-            ctx.beginPath();
-            ctx.arc(rx + wf.x * rw, ry + wf.y * rh, wf.r * scale * 0.85, 0, Math.PI * 2);
-            ctx.fill();
-          }
+        ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
+        for (const wf of windowFlakes) {
+          ctx.beginPath();
+          ctx.arc(winX + wf.x * winW, winY + wf.y * winH, wf.r * scale * 0.9, 0, Math.PI * 2);
+          ctx.fill();
         }
         ctx.restore();
 
-        // Capa animada 2: Halos cálidos en lámparas colgantes, faroles y guirnaldas
+        // Capa 2: Fuego parpadeante en la chimenea derecha + luces de guirnalda superior
         ctx.save();
         ctx.globalCompositeOperation = "lighter";
-        const lamps = [
-          { x: 0.212, y: 0.175, r: 0.085 },
-          { x: 0.795, y: 0.175, r: 0.085 },
-          { x: 0.295, y: 0.268, r: 0.060 },
-          { x: 0.708, y: 0.268, r: 0.060 },
-          { x: 0.348, y: 0.315, r: 0.045 },
-          { x: 0.654, y: 0.315, r: 0.045 },
-          { x: 0.391, y: 0.402, r: 0.048 },
-          { x: 0.608, y: 0.402, r: 0.048 }
-        ];
-        lamps.forEach((lp, idx) => {
-          const lx = toX(lp.x);
-          const ly = toY(lp.y);
-          const rad = lp.r * drawW * (0.95 + 0.08 * Math.sin(now * 0.003 + idx) + mouthOpen * 0.08);
-          const g = ctx.createRadialGradient(lx, ly, 2, lx, ly, rad);
-          g.addColorStop(0, "rgba(255, 232, 145, 0.38)");
-          g.addColorStop(0.5, "rgba(251, 191, 36, 0.14)");
-          g.addColorStop(1, "rgba(251, 191, 36, 0)");
-          ctx.fillStyle = g;
-          ctx.beginPath();
-          ctx.arc(lx, ly, rad, 0, Math.PI * 2);
-          ctx.fill();
-        });
-
-        // Capa animada 3: Estrella del árbol, luces de guirnaldas y árbol centelleando
-        const starX = toX(0.652);
-        const starY = toY(0.382);
-        const starPulse = 0.8 + 0.25 * Math.sin(now * 0.005) + mouthOpen * 0.25;
-        const starRad = 0.06 * drawW * starPulse;
-        const starGrad = ctx.createRadialGradient(starX, starY, 2, starX, starY, starRad);
-        starGrad.addColorStop(0, "rgba(255, 250, 205, 0.85)");
-        starGrad.addColorStop(0.35, "rgba(251, 191, 36, 0.35)");
-        starGrad.addColorStop(1, "rgba(251, 191, 36, 0)");
-        ctx.fillStyle = starGrad;
+        const fireX = toX(0.885);
+        const fireY = toY(0.565);
+        const firePulse = 0.85 + 0.18 * Math.sin(now * 0.012) + mouthOpen * 0.16;
+        const fireRad = 0.11 * drawW * firePulse;
+        const fireGrad = ctx.createRadialGradient(fireX, fireY, 4, fireX, fireY, fireRad);
+        fireGrad.addColorStop(0, "rgba(255, 220, 120, 0.42)");
+        fireGrad.addColorStop(0.5, "rgba(249, 115, 22, 0.18)");
+        fireGrad.addColorStop(1, "rgba(249, 115, 22, 0)");
+        ctx.fillStyle = fireGrad;
         ctx.beginPath();
-        ctx.arc(starX, starY, starRad, 0, Math.PI * 2);
+        ctx.arc(fireX, fireY, fireRad, 0, Math.PI * 2);
         ctx.fill();
 
-        const twinkleNodes = [
-          // Guirnalda superior y corona central
-          [0.085, 0.175], [0.145, 0.215], [0.220, 0.245], [0.340, 0.140], [0.420, 0.165],
-          [0.500, 0.085], [0.580, 0.165], [0.660, 0.140], [0.780, 0.245], [0.855, 0.215], [0.915, 0.175],
-          // Árbol de Navidad
-          [0.638, 0.455], [0.665, 0.465], [0.625, 0.515], [0.655, 0.525], [0.680, 0.545], [0.635, 0.585],
-          // Trineo derecho
-          [0.835, 0.785], [0.895, 0.805]
+        const garlandBulbs = [
+          [0.055, 0.11], [0.165, 0.135], [0.245, 0.125], [0.35, 0.13], [0.435, 0.105],
+          [0.565, 0.105], [0.65, 0.13], [0.745, 0.125], [0.835, 0.135], [0.955, 0.11]
         ];
-        twinkleNodes.forEach(([nx, ny], idx) => {
-          const pulse = 0.25 + 0.75 * Math.abs(Math.sin(now * 0.004 + idx * 1.1));
-          const tx = toX(nx);
-          const ty = toY(ny);
-          const tr = (idx >= 11 ? 9 : 7) * scale * (0.8 + 0.4 * pulse);
-          const tg = ctx.createRadialGradient(tx, ty, 0.5, tx, ty, tr);
-          tg.addColorStop(0, `rgba(255, 248, 195, ${0.82 * pulse})`);
-          tg.addColorStop(0.5, `rgba(251, 191, 36, ${0.32 * pulse})`);
-          tg.addColorStop(1, "rgba(251, 191, 36, 0)");
-          ctx.fillStyle = tg;
+        garlandBulbs.forEach(([nx, ny], idx) => {
+          const pulse = 0.35 + 0.65 * Math.abs(Math.sin(now * 0.004 + idx * 0.9));
+          const gx = toX(nx);
+          const gy = toY(ny);
+          const gr = 14 * scale * (0.8 + 0.35 * pulse);
+          const gg = ctx.createRadialGradient(gx, gy, 1, gx, gy, gr);
+          gg.addColorStop(0, `rgba(255, 245, 175, ${0.75 * pulse})`);
+          gg.addColorStop(1, "rgba(251, 191, 36, 0)");
+          ctx.fillStyle = gg;
           ctx.beginPath();
-          ctx.arc(tx, ty, tr, 0, Math.PI * 2);
+          ctx.arc(gx, gy, gr, 0, Math.PI * 2);
           ctx.fill();
         });
         ctx.restore();
 
-        // Capa animada 4: Duende del cliente animado en el taller
-        if (elfReady && elfImg.naturalWidth > 0) {
-          const elfBaseX = toX(0.325);
-          const elfBaseY = toY(0.845);
-          const elfH = Math.min(250, drawH * 0.34);
-          const elfW = elfH * (elfImg.naturalWidth / elfImg.naturalHeight);
-          const elfJump = isSpeaking
-            ? Math.abs(Math.sin(now * 0.009)) * 12
-            : Math.abs(Math.sin(now * 0.003)) * 4;
-          const elfTilt = isSpeaking
-            ? Math.sin(now * 0.007) * 0.07
-            : Math.sin(now * 0.0022) * 0.035;
+        // Capa 3: Árbol de Navidad (entre la ventana y la chimenea) con estrella brillante
+        const arbol = SPRITES.arbol;
+        if (arbol && arbol.ready && arbol.img.naturalWidth > 0) {
+          const tH = Math.min(h * 0.48, drawH * 0.48);
+          const tW = tH * (arbol.img.naturalWidth / arbol.img.naturalHeight);
+          const tx = toX(0.715);
+          const ty = toY(0.745);
 
           ctx.save();
-          // Sombra en el piso
           ctx.fillStyle = "rgba(0, 0, 0, 0.28)";
           ctx.beginPath();
-          ctx.ellipse(elfBaseX, elfBaseY + 4, elfW * 0.36, 11, 0, 0, Math.PI * 2);
+          ctx.ellipse(tx, ty + 4, tW * 0.38, 13, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.drawImage(arbol.img, tx - tW * 0.5, ty - tH, tW, tH);
+
+          // Destello en la estrella del árbol
+          ctx.globalCompositeOperation = "lighter";
+          const sx = tx;
+          const sy = ty - tH * 0.92;
+          const sRad = tW * 0.22 * (0.85 + 0.22 * Math.sin(now * 0.005) + mouthOpen * 0.2);
+          const sg = ctx.createRadialGradient(sx, sy, 2, sx, sy, sRad);
+          sg.addColorStop(0, "rgba(255, 250, 200, 0.78)");
+          sg.addColorStop(0.45, "rgba(251, 191, 36, 0.28)");
+          sg.addColorStop(1, "rgba(251, 191, 36, 0)");
+          ctx.fillStyle = sg;
+          ctx.beginPath();
+          ctx.arc(sx, sy, sRad, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Capa 4: Banco de carpintero en el piso izquierdo
+        const banco = SPRITES.banco;
+        if (banco && banco.ready && banco.img.naturalWidth > 0) {
+          const bH = Math.min(h * 0.34, drawH * 0.34);
+          const bW = bH * (banco.img.naturalWidth / banco.img.naturalHeight);
+          const bx = toX(0.155);
+          const by = toY(0.865);
+
+          ctx.save();
+          ctx.fillStyle = "rgba(0, 0, 0, 0.30)";
+          ctx.beginPath();
+          ctx.ellipse(bx, by + 4, bW * 0.44, 14, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.drawImage(banco.img, bx - bW * 0.5, by - bH, bW, bH);
+          ctx.restore();
+        }
+
+        // Capa 5: Duende animado (alterna entre frente, 3/4, avión y bastón de caramelo)
+        let elfKey = "duende_frente";
+        if (isSpeaking) {
+          const cycle = Math.floor(now / 1800) % 3;
+          elfKey = cycle === 0 ? "duende_baston" : (cycle === 1 ? "duende_avion" : "duende_34");
+        } else {
+          const idleCycle = Math.floor(now / 4200) % 3;
+          elfKey = idleCycle === 1 ? "duende_avion" : (idleCycle === 2 ? "duende_34" : "duende_frente");
+        }
+        const elfEntry = SPRITES[elfKey] || SPRITES.duende_frente;
+        if (elfEntry && elfEntry.ready && elfEntry.img.naturalWidth > 0) {
+          const elfBaseX = toX(0.285);
+          const elfBaseY = toY(0.885);
+          const elfH = Math.min(h * 0.34, drawH * 0.34);
+          const elfW = elfH * (elfEntry.img.naturalWidth / elfEntry.img.naturalHeight);
+          const elfJump = isSpeaking
+            ? Math.abs(Math.sin(now * 0.0085)) * 14
+            : Math.abs(Math.sin(now * 0.0028)) * 4;
+          const elfTilt = isSpeaking
+            ? Math.sin(now * 0.0065) * 0.06
+            : Math.sin(now * 0.0022) * 0.028;
+
+          ctx.save();
+          ctx.fillStyle = "rgba(0, 0, 0, 0.28)";
+          ctx.beginPath();
+          ctx.ellipse(elfBaseX, elfBaseY + 4, elfW * 0.32, 11, 0, 0, Math.PI * 2);
           ctx.fill();
 
           ctx.translate(elfBaseX, elfBaseY - elfJump);
           ctx.rotate(elfTilt);
-          ctx.drawImage(elfImg, -elfW * 0.5, -elfH, elfW, elfH);
+          ctx.drawImage(elfEntry.img, -elfW * 0.5, -elfH, elfW, elfH);
           ctx.restore();
         }
 
-        // Capa animada 5: Regalos mágicos volando hacia el trineo de Santa
+        // Capa 6: Regalos mágicos volando hacia el árbol de Navidad
         const startX = toX(0.18);
         const startY = toY(0.62);
-        const endX = toX(0.87);
-        const endY = toY(0.80);
+        const endX = toX(0.715);
+        const endY = toY(0.745);
         for (let i = conveyorGifts.length - 1; i >= 0; i--) {
           const gf = conveyorGifts[i];
           gf.progress += 0.0032;
@@ -512,9 +532,9 @@
       drawWorkshopBackground(now, mouthOpen);
 
       // Interpolación suave del Storyboard de Santa (centrado en el taller)
-      const targetScale = (santaAct === "approach" || santaAct === "speaking") ? 1.24 : 1.0;
+      const targetScale = (santaAct === "approach" || santaAct === "speaking") ? 1.18 : 1.0;
       const targetOffX = 0;
-      const targetOffY = (santaAct === "approach" || santaAct === "speaking") ? h * 0.05 : 0;
+      const targetOffY = (santaAct === "approach" || santaAct === "speaking") ? h * 0.04 : 0;
       const targetLetter = (santaAct === "approach" || santaAct === "speaking") ? 1 : (santaAct === "pickup" ? 0.35 : 0);
 
       santaScale += (targetScale - santaScale) * 0.07;
@@ -522,302 +542,74 @@
       santaOffsetY += (targetOffY - santaOffsetY) * 0.07;
       letterOpenAmt += (targetLetter - letterOpenAmt) * 0.1;
 
-      const baseScale = Math.min(1.12, Math.max(0.68, h / 720));
-      const finalScale = baseScale * santaScale;
       const cx = w * 0.5 + santaOffsetX;
-      const footY = h * 0.85 + santaOffsetY;
+      const footY = h * 0.89 + santaOffsetY;
 
-      const laughBoost = (santaAct === "speaking" && santaPose === "belly_laugh") ? 1.85 : 1;
-      const bob = isSpeaking
-        ? Math.sin(now * 0.008) * 3.8 * laughBoost
-        : Math.sin(now * 0.0022) * 1.6;
-      const gesture = isSpeaking ? Math.sin(now * 0.0095) * (12 + mouthOpen * 20) : Math.sin(now * 0.0022) * 4;
-      const headTilt = santaAct === "approach"
-        ? 12
-        : (santaAct === "speaking" && santaPose === "belly_laugh" ? -4 + Math.sin(now * 0.015) * 3 : 0);
-
-      // Cálculo de ángulos de ambos brazos según Acto + Repertorio de Movimientos
-      let leftArmAngle = 16 + Math.sin(now * 0.0022) * 4;   // + = afuera izq, - = hacia el pecho
-      let rightArmAngle = -16 - Math.sin(now * 0.0022) * 4; // - = afuera der, + = hacia el pecho
-      let bodySway = Math.sin(now * 0.0018) * 0.015;
-
+      // Selección de sprite de Santa según Acto + Repertorio de Movimientos
+      let santaKey = "santa_frente";
       if (santaAct === "idle") {
-        // Saludo ocasional en reposo cada ~9 segundos
-        const waveCycle = (now % 9000) / 9000;
-        if (waveCycle > 0.78) {
-          rightArmAngle = -105 + Math.sin(now * 0.012) * 18;
-        }
+        santaKey = (Math.floor(now / 5200) % 4 === 2) ? "santa_34" : "santa_frente";
       } else if (santaAct === "pickup") {
-        leftArmAngle = -18;
-        rightArmAngle = -72 - Math.sin(now * 0.012) * 12;
-        bodySway = 0.035;
+        santaKey = "santa_saco";
       } else if (santaAct === "approach") {
-        leftArmAngle = -30;
-        rightArmAngle = 30;
-        bodySway = -0.02;
+        santaKey = "santa_lista";
       } else if (santaAct === "speaking") {
-        if (santaPose === "read_two_hands") {
-          leftArmAngle = -30 + gesture * 0.35;
-          rightArmAngle = 30 - gesture * 0.35;
-          bodySway = Math.sin(now * 0.004) * 0.02;
-        } else if (santaPose === "wave_welcome") {
-          leftArmAngle = -26 + gesture * 0.25;
-          rightArmAngle = -118 + Math.sin(now * 0.012) * 22;
-          bodySway = 0.025;
-        } else if (santaPose === "point_magic") {
-          leftArmAngle = -26 + gesture * 0.2;
-          rightArmAngle = -68 - Math.abs(gesture) * 0.85;
-          bodySway = 0.03;
-        } else if (santaPose === "belly_laugh") {
-          leftArmAngle = 38 + Math.sin(now * 0.016) * 16;
-          rightArmAngle = -38 - Math.sin(now * 0.016) * 16;
-          bodySway = Math.sin(now * 0.012) * 0.035;
-        } else if (santaPose === "celebrate") {
-          leftArmAngle = 128 + Math.sin(now * 0.011) * 15;
-          rightArmAngle = -128 - Math.sin(now * 0.011) * 15;
-          bodySway = Math.sin(now * 0.008) * 0.03;
-        }
+        if (santaPose === "read_two_hands") santaKey = "santa_lista";
+        else if (santaPose === "wave_welcome") santaKey = "santa_saco";
+        else if (santaPose === "point_magic") santaKey = "santa_34";
+        else if (santaPose === "belly_laugh") santaKey = "santa_frente";
+        else if (santaPose === "celebrate") santaKey = "santa_saco";
       } else if (santaAct === "retreat") {
-        leftArmAngle = 22;
-        rightArmAngle = -22;
+        santaKey = "santa_frente";
       }
 
-      blinkTimer += 1;
-      if (blinkTimer > 190) isBlinking = true;
-      if (blinkTimer > 200) { isBlinking = false; blinkTimer = 0; }
+      const santaEntry = SPRITES[santaKey] || SPRITES.santa_frente;
+      if (santaEntry && santaEntry.ready && santaEntry.img.naturalWidth > 0) {
+        const baseH = Math.min(h * 0.54, 470) * santaScale;
+        const aspect = santaEntry.img.naturalWidth / santaEntry.img.naturalHeight;
+        const sW = baseH * aspect;
+        const sH = baseH;
 
-      ctx.save();
-      ctx.translate(cx, footY);
-      ctx.scale(finalScale, finalScale);
+        const laughBoost = (santaAct === "speaking" && santaPose === "belly_laugh") ? 1.8 : 1.0;
+        const bounceY = isSpeaking
+          ? Math.abs(Math.sin(now * 0.0085)) * (6 + mouthOpen * 9) * laughBoost
+          : Math.sin(now * 0.0024) * 2.5;
+        const tilt = isSpeaking
+          ? Math.sin(now * 0.006) * (0.025 + mouthOpen * 0.03)
+          : Math.sin(now * 0.0018) * 0.015;
+        const squashX = 1 + (isSpeaking ? mouthOpen * 0.035 : Math.sin(now * 0.0024) * 0.008);
+        const squashY = 1 - (isSpeaking ? mouthOpen * 0.022 : Math.sin(now * 0.0024) * 0.008);
 
-      // Sombra en el piso
-      ctx.fillStyle = "rgba(0, 0, 0, 0.42)";
-      ctx.beginPath();
-      ctx.ellipse(0, 6, 94, 18, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      const headY = -415 + bob + headTilt * 0.4;
-
-      // Piernas
-      ctx.fillStyle = "#b91c1c";
-      ctx.beginPath();
-      ctx.roundRect(-46, -145, 38, 105, 14);
-      ctx.roundRect(8, -145, 38, 105, 14);
-      ctx.fill();
-
-      // Botas
-      ctx.fillStyle = "#0f172a";
-      ctx.beginPath();
-      ctx.roundRect(-56, -54, 52, 48, [10, 10, 16, 16]);
-      ctx.roundRect(4, -54, 52, 48, [10, 10, 16, 16]);
-      ctx.fill();
-      ctx.fillStyle = "#f8fafc";
-      ctx.beginPath();
-      ctx.roundRect(-50, -60, 44, 14, 6);
-      ctx.roundRect(6, -60, 44, 14, 6);
-      ctx.fill();
-
-      ctx.save();
-      ctx.rotate(bodySway);
-
-      // Abrigo rojo (dibujado ANTES de ambos brazos para que ninguno quede oculto)
-      ctx.fillStyle = "#dc2626";
-      ctx.beginPath();
-      ctx.moveTo(-74, -342 + bob);
-      ctx.quadraticCurveTo(-102, -178 + bob, -88, -118 + bob);
-      ctx.lineTo(88, -118 + bob);
-      ctx.quadraticCurveTo(102, -178 + bob, 74, -342 + bob);
-      ctx.closePath();
-      ctx.fill();
-
-      ctx.fillStyle = "#f8fafc";
-      ctx.beginPath();
-      ctx.roundRect(-92, -134 + bob, 184, 24, 12);
-      ctx.fill();
-      ctx.fillRect(-12, -342 + bob, 24, 212);
-
-      // Cinturón
-      ctx.fillStyle = "#0f172a";
-      ctx.fillRect(-86, -220 + bob, 172, 26);
-      ctx.strokeStyle = "#fbbf24";
-      ctx.lineWidth = 6;
-      ctx.strokeRect(-22, -224 + bob, 44, 34);
-
-      // Brazo izquierdo (visible al frente del abrigo)
-      ctx.save();
-      ctx.translate(-74, -322 + bob);
-      ctx.rotate(leftArmAngle * (Math.PI / 180));
-      ctx.fillStyle = "#dc2626";
-      ctx.strokeStyle = "#991b1b";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.roundRect(-17, 0, 34, 110, 16);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = "#f8fafc";
-      ctx.beginPath();
-      ctx.roundRect(-19, 96, 38, 16, 8);
-      ctx.fill();
-      ctx.fillStyle = "#ffffff";
-      ctx.beginPath();
-      ctx.arc(0, 122, 18, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-
-      // Brazo derecho (visible al frente del abrigo)
-      ctx.save();
-      ctx.translate(74, -322 + bob);
-      ctx.rotate(rightArmAngle * (Math.PI / 180));
-      ctx.fillStyle = "#dc2626";
-      ctx.strokeStyle = "#991b1b";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.roundRect(-17, 0, 34, 112, 16);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = "#f8fafc";
-      ctx.beginPath();
-      ctx.roundRect(-19, 98, 38, 16, 8);
-      ctx.fill();
-      ctx.fillStyle = "#ffffff";
-      ctx.beginPath();
-      ctx.arc(0, 124, 18, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-
-      ctx.restore(); // Fin de inclinación de torso
-
-      // Carta dorada en manos de Santa (Storyboard pickup -> approach -> speaking)
-      if (letterOpenAmt > 0.05) {
         ctx.save();
-        ctx.globalAlpha = Math.min(1, letterOpenAmt);
-        const lx = -12;
-        const ly = -255 + bob;
-        const lw = 68 * (0.6 + 0.4 * letterOpenAmt);
-        const lh = 52;
+        ctx.translate(cx, footY);
 
-        ctx.shadowColor = "#FFD166";
-        ctx.shadowBlur = 18 * letterOpenAmt;
-        ctx.fillStyle = "#fef3c7";
-        ctx.strokeStyle = "#d97706";
-        ctx.lineWidth = 3;
+        // Sombra suave en el piso
+        ctx.fillStyle = "rgba(0, 0, 0, 0.34)";
         ctx.beginPath();
-        ctx.roundRect(lx - lw * 0.5, ly - lh * 0.5, lw, lh, 6);
+        ctx.ellipse(0, 6, sW * 0.34, 15, 0, 0, Math.PI * 2);
         ctx.fill();
-        ctx.stroke();
 
-        // Líneas de texto en la carta
-        ctx.shadowBlur = 0;
-        ctx.strokeStyle = "#92400e";
-        ctx.lineWidth = 2;
-        for (let line = -10; line <= 10; line += 10) {
+        // Halo mágico dorado cuando Santa habla
+        if (isSpeaking) {
+          ctx.save();
+          ctx.globalCompositeOperation = "lighter";
+          const auraR = sH * 0.52;
+          const aura = ctx.createRadialGradient(0, -sH * 0.5, 10, 0, -sH * 0.5, auraR);
+          aura.addColorStop(0, `rgba(255, 224, 130, ${0.18 + mouthOpen * 0.16})`);
+          aura.addColorStop(1, "rgba(251, 191, 36, 0)");
+          ctx.fillStyle = aura;
           ctx.beginPath();
-          ctx.moveTo(lx - lw * 0.3, ly + line);
-          ctx.lineTo(lx + lw * 0.3, ly + line);
-          ctx.stroke();
+          ctx.arc(0, -sH * 0.5, auraR, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
         }
+
+        ctx.translate(0, -bounceY);
+        ctx.rotate(tilt);
+        ctx.scale(squashX, squashY);
+        ctx.drawImage(santaEntry.img, -sW * 0.5, -sH, sW, sH);
         ctx.restore();
       }
-
-      // Cuello y cabeza
-      ctx.fillStyle = "#f8fafc";
-      ctx.beginPath();
-      ctx.ellipse(0, headY + 56, 56, 18, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = "#f6c9a5";
-      ctx.beginPath();
-      ctx.arc(0, headY, 54, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = "rgba(230, 57, 70, 0.24)";
-      ctx.beginPath();
-      ctx.ellipse(-30, headY + 8, 11, 7, 0, 0, Math.PI * 2);
-      ctx.ellipse(30, headY + 8, 11, 7, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Barba
-      ctx.fillStyle = "#f8fafc";
-      ctx.beginPath();
-      ctx.arc(0, headY + 22, 52, 0, Math.PI);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.arc(-28, headY + 28, 22, 0, Math.PI * 2);
-      ctx.arc(28, headY + 28, 22, 0, Math.PI * 2);
-      ctx.arc(0, headY + 48, 26, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Ojos (miran hacia abajo en approach para leer la carta)
-      const eyeLookY = santaAct === "approach" ? 3 : 0;
-      ctx.fillStyle = "#1e293b";
-      if (isBlinking) {
-        ctx.lineWidth = 2.6;
-        ctx.strokeStyle = "#1e293b";
-        ctx.beginPath();
-        ctx.moveTo(-26, headY - 10 + eyeLookY);
-        ctx.lineTo(-12, headY - 10 + eyeLookY);
-        ctx.moveTo(12, headY - 10 + eyeLookY);
-        ctx.lineTo(26, headY - 10 + eyeLookY);
-        ctx.stroke();
-      } else {
-        ctx.beginPath();
-        ctx.arc(-19, headY - 10 + eyeLookY, 4.8, 0, Math.PI * 2);
-        ctx.arc(19, headY - 10 + eyeLookY, 4.8, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = "#ffffff";
-        ctx.beginPath();
-        ctx.arc(-17, headY - 12 + eyeLookY, 1.8, 0, Math.PI * 2);
-        ctx.arc(21, headY - 12 + eyeLookY, 1.8, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      const browLift = isSpeaking ? -mouthOpen * 3.5 : 0;
-      ctx.strokeStyle = "#f8fafc";
-      ctx.lineWidth = 5;
-      ctx.lineCap = "round";
-      ctx.beginPath();
-      ctx.moveTo(-28, headY - 21 + browLift);
-      ctx.quadraticCurveTo(-19, headY - 25 + browLift, -10, headY - 21 + browLift);
-      ctx.moveTo(10, headY - 21 + browLift);
-      ctx.quadraticCurveTo(19, headY - 25 + browLift, 28, headY - 21 + browLift);
-      ctx.stroke();
-
-      // Boca Lip-Sync
-      const openH = 2.5 + mouthOpen * 18;
-      ctx.fillStyle = "#7f1d1d";
-      ctx.beginPath();
-      ctx.ellipse(0, headY + 25, 13 + mouthOpen * 3, openH, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Bigote y nariz
-      ctx.fillStyle = "#ffffff";
-      ctx.beginPath();
-      ctx.ellipse(-13, headY + 15, 16, 7.5, -0.18, 0, Math.PI * 2);
-      ctx.ellipse(13, headY + 15, 16, 7.5, 0.18, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = "#e8997a";
-      ctx.beginPath();
-      ctx.arc(0, headY + 4, 7.5, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Gorro
-      ctx.fillStyle = "#dc2626";
-      ctx.beginPath();
-      ctx.moveTo(-52, headY - 34);
-      ctx.quadraticCurveTo(-8, headY - 108, 66, headY - 66);
-      ctx.lineTo(52, headY - 34);
-      ctx.closePath();
-      ctx.fill();
-      ctx.fillStyle = "#ffffff";
-      ctx.beginPath();
-      ctx.roundRect(-58, headY - 42, 116, 18, 9);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.arc(68, headY - 64, 12, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.restore();
 
       // Chispas doradas sobre el taller
       ctx.save();

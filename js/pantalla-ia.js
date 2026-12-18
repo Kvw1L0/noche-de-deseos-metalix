@@ -433,7 +433,7 @@
         if (banco && banco.ready && banco.img.naturalWidth > 0) {
           const bH = Math.min(h * 0.34, drawH * 0.34);
           const bW = bH * (banco.img.naturalWidth / banco.img.naturalHeight);
-          const bx = toX(0.155);
+          const bx = toX(0.140);
           const by = toY(0.865);
 
           ctx.save();
@@ -445,7 +445,7 @@
           ctx.restore();
         }
 
-        // Capa 5: Duende animado (alterna entre frente, 3/4, avión y bastón de caramelo)
+        // Capa 5: Duende 1 animado (separado de la mesa de herramientas)
         let elfKey = "duende_frente";
         if (isSpeaking) {
           const cycle = Math.floor(now / 1800) % 3;
@@ -456,9 +456,9 @@
         }
         const elfEntry = SPRITES[elfKey] || SPRITES.duende_frente;
         if (elfEntry && elfEntry.ready && elfEntry.img.naturalWidth > 0) {
-          const elfBaseX = toX(0.285);
-          const elfBaseY = toY(0.885);
-          const elfH = Math.min(h * 0.34, drawH * 0.34);
+          const elfBaseX = toX(0.345);
+          const elfBaseY = toY(0.890);
+          const elfH = Math.min(h * 0.33, drawH * 0.33);
           const elfW = elfH * (elfEntry.img.naturalWidth / elfEntry.img.naturalHeight);
           const elfJump = isSpeaking
             ? Math.abs(Math.sin(now * 0.0085)) * 14
@@ -476,6 +476,36 @@
           ctx.translate(elfBaseX, elfBaseY - elfJump);
           ctx.rotate(elfTilt);
           ctx.drawImage(elfEntry.img, -elfW * 0.5, -elfH, elfW, elfH);
+          ctx.restore();
+        }
+
+        // Capa 5b: Duende 2 al otro lado de Santa, interactuando con el árbol de Navidad
+        const elf2Cycle = Math.floor((now + 1400) / (isSpeaking ? 2000 : 3800)) % 3;
+        const elf2Key = isSpeaking
+          ? (elf2Cycle === 0 ? "duende_baston" : (elf2Cycle === 1 ? "duende_34" : "duende_avion"))
+          : (elf2Cycle === 0 ? "duende_34" : (elf2Cycle === 1 ? "duende_avion" : "duende_frente"));
+        const elf2Entry = SPRITES[elf2Key] || SPRITES.duende_34;
+        if (elf2Entry && elf2Entry.ready && elf2Entry.img.naturalWidth > 0) {
+          const elf2X = toX(0.625);
+          const elf2Y = toY(0.790);
+          const elf2H = Math.min(h * 0.28, drawH * 0.28);
+          const elf2W = elf2H * (elf2Entry.img.naturalWidth / elf2Entry.img.naturalHeight);
+          const elf2Jump = isSpeaking
+            ? Math.abs(Math.sin(now * 0.0078 + 1.2)) * 11
+            : Math.abs(Math.sin(now * 0.0026 + 1.0)) * 3.5;
+          const elf2Tilt = isSpeaking
+            ? Math.sin(now * 0.006 + 1.2) * 0.055
+            : Math.sin(now * 0.0021 + 1.0) * 0.025;
+
+          ctx.save();
+          ctx.fillStyle = "rgba(0, 0, 0, 0.26)";
+          ctx.beginPath();
+          ctx.ellipse(elf2X, elf2Y + 4, elf2W * 0.32, 9, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.translate(elf2X, elf2Y - elf2Jump);
+          ctx.rotate(elf2Tilt);
+          ctx.drawImage(elf2Entry.img, -elf2W * 0.5, -elf2H, elf2W, elf2H);
           ctx.restore();
         }
 
@@ -712,55 +742,6 @@
         drawPiece("Abrigo");
         drawPiece("Cinturon");
 
-        // Brazo Izquierdo (Hombro -> Antebrazo)
-        ctx.save();
-        pivotRotate(424, 713, lShoulder);
-        drawPiece("Manga_alta_I");
-        ctx.save();
-        pivotRotate(303, 794, lElbow);
-        drawPiece("Manga_baja_I");
-        drawPiece("Manopla_I");
-        drawPiece("Puno_I");
-        ctx.restore();
-        ctx.restore();
-
-        // Brazo Derecho (Hombro -> Antebrazo)
-        ctx.save();
-        pivotRotate(776, 713, rShoulder);
-        drawPiece("Manga_alta_D");
-        ctx.save();
-        pivotRotate(897, 794, rElbow);
-        drawPiece("Manga_baja_D");
-        drawPiece("Manopla_D");
-        drawPiece("Puno_D");
-        ctx.restore();
-        ctx.restore();
-
-        // Carta dorada brillante cuando lee/se acerca
-        if (letterOpenAmt > 0.08 && (santaPose === "read_two_hands" || santaAct === "approach")) {
-          ctx.save();
-          ctx.globalAlpha = Math.min(1, letterOpenAmt);
-          ctx.shadowColor = "#FFD166";
-          ctx.shadowBlur = 26 * letterOpenAmt;
-          ctx.fillStyle = "#fef3c7";
-          ctx.strokeStyle = "#d97706";
-          ctx.lineWidth = 6;
-          ctx.beginPath();
-          ctx.roundRect(485, 760, 230, 165, 18);
-          ctx.fill();
-          ctx.stroke();
-          ctx.shadowBlur = 0;
-          ctx.strokeStyle = "#92400e";
-          ctx.lineWidth = 5;
-          for (let ly = 805; ly <= 885; ly += 26) {
-            ctx.beginPath();
-            ctx.moveTo(525, ly);
-            ctx.lineTo(675, ly);
-            ctx.stroke();
-          }
-          ctx.restore();
-        }
-
         // Cabeza articulada (600, 714)
         ctx.save();
         pivotRotate(600, 714, headTilt);
@@ -826,6 +807,56 @@
         ctx.restore();
 
         ctx.restore(); // Fin Cabeza
+
+        // Brazo Izquierdo (dibujado después del gorro para que al saludar quede por delante)
+        ctx.save();
+        pivotRotate(424, 713, lShoulder);
+        drawPiece("Manga_alta_I");
+        ctx.save();
+        pivotRotate(303, 794, lElbow);
+        drawPiece("Manga_baja_I");
+        drawPiece("Manopla_I");
+        drawPiece("Puno_I");
+        ctx.restore();
+        ctx.restore();
+
+        // Brazo Derecho (dibujado después del gorro para que al saludar quede por delante)
+        ctx.save();
+        pivotRotate(776, 713, rShoulder);
+        drawPiece("Manga_alta_D");
+        ctx.save();
+        pivotRotate(897, 794, rElbow);
+        drawPiece("Manga_baja_D");
+        drawPiece("Manopla_D");
+        drawPiece("Puno_D");
+        ctx.restore();
+        ctx.restore();
+
+        // Carta dorada brillante cuando lee/se acerca
+        if (letterOpenAmt > 0.08 && (santaPose === "read_two_hands" || santaAct === "approach")) {
+          ctx.save();
+          ctx.globalAlpha = Math.min(1, letterOpenAmt);
+          ctx.shadowColor = "#FFD166";
+          ctx.shadowBlur = 26 * letterOpenAmt;
+          ctx.fillStyle = "#fef3c7";
+          ctx.strokeStyle = "#d97706";
+          ctx.lineWidth = 6;
+          ctx.beginPath();
+          ctx.roundRect(485, 760, 230, 165, 18);
+          ctx.fill();
+          ctx.stroke();
+          ctx.shadowBlur = 0;
+          ctx.strokeStyle = "#92400e";
+          ctx.lineWidth = 5;
+          for (let ly = 805; ly <= 885; ly += 26) {
+            ctx.beginPath();
+            ctx.moveTo(525, ly);
+            ctx.lineTo(675, ly);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
         ctx.restore(); // Fin Torso
         ctx.restore(); // Fin Rig
       }

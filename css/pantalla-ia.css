@@ -87,59 +87,61 @@ body.ia-body {
 .ia-wish-floating {
   position: fixed;
   right: 2.5vw;
-  top: 46%;
+  top: 47%;
   transform: translateY(-50%);
   z-index: 15;
-  width: min(31vw, 440px);
-  padding: 28px 32px;
-  border-radius: 26px;
-  border: 2px solid rgba(255, 209, 102, 0.52);
-  background: rgba(16, 10, 6, 0.76);
-  box-shadow: 0 22px 60px rgba(0, 0, 0, 0.65), inset 0 0 24px rgba(255, 209, 102, 0.08);
-  backdrop-filter: blur(12px);
+  width: min(31vw, 430px);
+  padding: 68px 42px 112px;
+  border-radius: 20px;
+  border: 2px solid rgba(255, 209, 102, 0.65);
+  background: url("../assets/bg/carta-navidad.png") center / 100% 100% no-repeat;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  transition: box-shadow 0.2s ease, border-color 0.2s ease;
+  gap: 10px;
+  transition: box-shadow 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
 }
 
 .ia-wish-floating.is-speaking {
-  border-color: rgba(255, 209, 102, 0.92);
-  box-shadow: 0 0 75px rgba(255, 190, 70, 0.4), 0 22px 60px rgba(0, 0, 0, 0.7);
+  border-color: rgba(251, 191, 36, 0.95);
+  box-shadow: 0 0 70px rgba(255, 190, 70, 0.45), 0 24px 60px rgba(0, 0, 0, 0.65);
 }
 
 .ia-wish-eyebrow {
   font-family: var(--font-display);
-  font-size: 0.85rem;
-  letter-spacing: 0.22em;
-  color: #FFD166;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  color: #b91c1c;
+  text-align: center;
 }
 
 .ia-wish-text {
   margin: 0;
   font-family: var(--font-serif);
-  font-size: clamp(1.5rem, 2.7vw, 2.35rem);
-  line-height: 1.35;
-  color: #ffffff;
-  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.75);
+  font-size: clamp(1.35rem, 2.15vw, 1.9rem);
+  line-height: 1.32;
+  color: #1e293b;
+  text-shadow: none;
 }
 
 .ia-wish-author {
   font-family: var(--font-display);
-  font-size: 1.08rem;
-  letter-spacing: 0.14em;
-  color: #bae6fd;
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: #b45309;
 }
 
 .ia-santa-reply {
   margin: 4px 0 0;
-  padding-top: 12px;
-  border-top: 1px solid rgba(255, 209, 102, 0.25);
+  padding-top: 10px;
+  border-top: 1px dashed rgba(15, 118, 110, 0.35);
   font-family: var(--font-serif);
   font-style: italic;
-  font-size: clamp(1.05rem, 1.5vw, 1.32rem);
-  line-height: 1.45;
-  color: #fde68a;
+  font-size: clamp(0.95rem, 1.25vw, 1.12rem);
+  line-height: 1.42;
+  color: #14532d;
 }
 
 .ia-santa-reply.is-hidden {
@@ -148,12 +150,13 @@ body.ia-body {
 
 .ia-speaking-badge {
   align-self: flex-start;
-  padding: 6px 16px;
+  padding: 5px 14px;
   border-radius: 999px;
-  background: rgba(230, 57, 70, 0.26);
-  border: 1px solid rgba(230, 57, 70, 0.65);
-  color: #fecaca;
-  font-size: 0.84rem;
+  background: rgba(185, 28, 28, 0.12);
+  border: 1px solid rgba(185, 28, 28, 0.45);
+  color: #991b1b;
+  font-weight: 600;
+  font-size: 0.8rem;
 }
 
 .ia-speaking-badge.is-hidden {

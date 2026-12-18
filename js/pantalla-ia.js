@@ -254,6 +254,10 @@
   loadSprite("duende_azul_34", "assets/sprites/duende_azul_34.png");
   loadSprite("duende_azul_avion", "assets/sprites/duende_azul_avion.png");
   loadSprite("duende_azul_baston", "assets/sprites/duende_azul_baston.png");
+  loadSprite("duende_amarillo_frente", "assets/sprites/duende_amarillo_frente.png");
+  loadSprite("duende_amarillo_34", "assets/sprites/duende_amarillo_34.png");
+  loadSprite("duende_amarillo_avion", "assets/sprites/duende_amarillo_avion.png");
+  loadSprite("duende_amarillo_baston", "assets/sprites/duende_amarillo_baston.png");
 
   const RIG_PIECES = [
     "Pierna_I", "Pierna_D", "Abrigo", "Cinturon",
@@ -538,6 +542,36 @@
             ctx.arc(ox, oy, orad, 0, Math.PI * 2);
             ctx.fill();
           });
+          ctx.restore();
+        }
+
+        // Capa 5c: Duende Amarillo delante de donde aparecen las cartas (lado derecho)
+        const elf3Cycle = Math.floor((now + 700) / (isSpeaking ? 1900 : 4000)) % 3;
+        const elf3Key = isSpeaking
+          ? (elf3Cycle === 0 ? "duende_amarillo_baston" : (elf3Cycle === 1 ? "duende_amarillo_frente" : "duende_amarillo_34"))
+          : (elf3Cycle === 0 ? "duende_amarillo_frente" : (elf3Cycle === 1 ? "duende_amarillo_34" : "duende_amarillo_avion"));
+        const elf3Entry = SPRITES[elf3Key] || SPRITES.duende_amarillo_frente;
+        if (elf3Entry && elf3Entry.ready && elf3Entry.img.naturalWidth > 0) {
+          const elf3X = toX(0.815);
+          const elf3Y = toY(0.935);
+          const elf3H = Math.min(h * 0.30, drawH * 0.30);
+          const elf3W = elf3H * (elf3Entry.img.naturalWidth / elf3Entry.img.naturalHeight);
+          const elf3Jump = isSpeaking
+            ? Math.abs(Math.sin(now * 0.0082 + 2.1)) * 13
+            : Math.abs(Math.sin(now * 0.0027 + 2.0)) * 4;
+          const elf3Tilt = isSpeaking
+            ? Math.sin(now * 0.0062 + 2.1) * 0.055
+            : Math.sin(now * 0.0020 + 2.0) * 0.025;
+
+          ctx.save();
+          ctx.fillStyle = "rgba(0, 0, 0, 0.28)";
+          ctx.beginPath();
+          ctx.ellipse(elf3X, elf3Y + 4, elf3W * 0.32, 10, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.translate(elf3X, elf3Y - elf3Jump);
+          ctx.rotate(elf3Tilt);
+          ctx.drawImage(elf3Entry.img, -elf3W * 0.5, -elf3H, elf3W, elf3H);
           ctx.restore();
         }
 

@@ -246,14 +246,22 @@
   loadSprite("bg", "assets/bg/taller_santa2.png");
   loadSprite("banco", "assets/sprites/banco_taller.png");
   loadSprite("arbol", "assets/sprites/arbol_taller.png");
-  loadSprite("santa_frente", "assets/sprites/santa_frente.png");
-  loadSprite("santa_34", "assets/sprites/santa_34.png");
-  loadSprite("santa_saco", "assets/sprites/santa_saco.png");
-  loadSprite("santa_lista", "assets/sprites/santa_lista.png");
   loadSprite("duende_frente", "assets/sprites/duende_frente.png");
   loadSprite("duende_34", "assets/sprites/duende_34.png");
   loadSprite("duende_avion", "assets/sprites/duende_avion.png");
   loadSprite("duende_baston", "assets/sprites/duende_baston.png");
+
+  const RIG_PIECES = [
+    "Pierna_I", "Pierna_D", "Abrigo", "Cinturon",
+    "Manga_alta_I", "Manga_baja_I", "Puno_I", "Manopla_I",
+    "Manga_alta_D", "Manga_baja_D", "Puno_D", "Manopla_D",
+    "Pelo", "Oreja_I", "Oreja_D", "Cara", "Mejilla_I", "Mejilla_D",
+    "Abierto_I", "Cerrado_I", "Abierto_D", "Cerrado_D", "Ceja_I", "Ceja_D",
+    "Barba", "Bigote_I", "Bigote_D", "Nariz",
+    "Boca_Sonrisa", "Boca_M", "Boca_A", "Boca_O", "Boca_E", "Boca_U",
+    "Copa", "Pliegue", "Borde_gorro", "Pompon"
+  ];
+  RIG_PIECES.forEach((name) => loadSprite(`rig_${name}`, `assets/sprites/santa_rig/${name}.svg`));
 
   const conveyorGifts = [];
   const workshopSparks = [];
@@ -526,6 +534,19 @@
       ctx.fillRect(0, horizonY, w, h - horizonY);
     }
 
+    function drawPiece(name) {
+      const entry = SPRITES[`rig_${name}`];
+      if (entry && entry.ready) {
+        ctx.drawImage(entry.img, 0, 0, 1200, 1440);
+      }
+    }
+
+    function pivotRotate(px, py, deg) {
+      ctx.translate(px, py);
+      ctx.rotate(deg * (Math.PI / 180));
+      ctx.translate(-px, -py);
+    }
+
     function drawAvatar(now) {
       ctx.clearRect(0, 0, w, h);
       const mouthOpen = getMouthOpenAmount(now);
@@ -544,71 +565,269 @@
 
       const cx = w * 0.5 + santaOffsetX;
       const footY = h * 0.89 + santaOffsetY;
+      const targetH = Math.min(h * 0.56, 510) * santaScale;
+      const rigScale = targetH / 1370;
 
-      // Selección de sprite de Santa según Acto + Repertorio de Movimientos
-      let santaKey = "santa_frente";
-      if (santaAct === "idle") {
-        santaKey = (Math.floor(now / 5200) % 4 === 2) ? "santa_34" : "santa_frente";
-      } else if (santaAct === "pickup") {
-        santaKey = "santa_saco";
-      } else if (santaAct === "approach") {
-        santaKey = "santa_lista";
-      } else if (santaAct === "speaking") {
-        if (santaPose === "read_two_hands") santaKey = "santa_lista";
-        else if (santaPose === "wave_welcome") santaKey = "santa_saco";
-        else if (santaPose === "point_magic") santaKey = "santa_34";
-        else if (santaPose === "belly_laugh") santaKey = "santa_frente";
-        else if (santaPose === "celebrate") santaKey = "santa_saco";
-      } else if (santaAct === "retreat") {
-        santaKey = "santa_frente";
+      // Parpadeo natural + guiño ocasional
+      blinkTimer += 1;
+      if (blinkTimer > 185) isBlinking = true;
+      if (blinkTimer > 196) { isBlinking = false; blinkTimer = 0; }
+      const isWinking = (santaAct === "speaking" && santaPose === "wave_welcome" && (Math.floor(now / 1500) % 3 === 1));
+
+      // Movimientos corporales y faciales
+      const laughBoost = (santaAct === "speaking" && santaPose === "belly_laugh") ? 1.75 : 1.0;
+      const bobY = isSpeaking
+        ? -Math.abs(Math.sin(now * 0.0085)) * (12 + mouthOpen * 16) * laughBoost
+        : Math.sin(now * 0.0024) * 5;
+      const torsoTilt = isSpeaking
+        ? Math.sin(now * 0.0055) * (1.8 + mouthOpen * 2.2)
+        : Math.sin(now * 0.0018) * 1.1;
+      const headTilt = santaAct === "approach"
+        ? 4.5
+        : (isSpeaking ? Math.sin(now * 0.0065) * 3.5 : Math.sin(now * 0.002) * 1.8);
+
+      // Mirada de los ojos (hacia abajo al leer, hacia la tarjeta al señalar)
+      let eyeShiftX = Math.sin(now * 0.0012) * 4;
+      let eyeShiftY = 0;
+      if (santaAct === "approach") {
+        eyeShiftX = 0;
+        eyeShiftY = 6;
+      } else if (santaAct === "speaking" && santaPose === "point_magic") {
+        eyeShiftX = 7;
+        eyeShiftY = -1;
       }
 
-      const santaEntry = SPRITES[santaKey] || SPRITES.santa_frente;
-      if (santaEntry && santaEntry.ready && santaEntry.img.naturalWidth > 0) {
-        const baseH = Math.min(h * 0.54, 470) * santaScale;
-        const aspect = santaEntry.img.naturalWidth / santaEntry.img.naturalHeight;
-        const sW = baseH * aspect;
-        const sH = baseH;
+      // Cejas expresivas
+      const browLift = isSpeaking ? (-5 - mouthOpen * 10) : (Math.sin(now * 0.002) * 2);
 
-        const laughBoost = (santaAct === "speaking" && santaPose === "belly_laugh") ? 1.8 : 1.0;
-        const bounceY = isSpeaking
-          ? Math.abs(Math.sin(now * 0.0085)) * (6 + mouthOpen * 9) * laughBoost
-          : Math.sin(now * 0.0024) * 2.5;
-        const tilt = isSpeaking
-          ? Math.sin(now * 0.006) * (0.025 + mouthOpen * 0.03)
-          : Math.sin(now * 0.0018) * 0.015;
-        const squashX = 1 + (isSpeaking ? mouthOpen * 0.035 : Math.sin(now * 0.0024) * 0.008);
-        const squashY = 1 - (isSpeaking ? mouthOpen * 0.022 : Math.sin(now * 0.0024) * 0.008);
+      // Ángulos de brazos jerárquicos (Brazo = hombro, Antebrazo = codo)
+      // Izquierda (I): + = sube/abre hacia la izquierda, - = cruza al pecho
+      // Derecha (D): - = sube/abre hacia la derecha, + = cruza al pecho
+      let lShoulder = 4 + Math.sin(now * 0.0024) * 3;
+      let lElbow = 5 + Math.sin(now * 0.0024) * 3;
+      let rShoulder = -4 - Math.sin(now * 0.0024) * 3;
+      let rElbow = -5 - Math.sin(now * 0.0024) * 3;
 
+      if (santaAct === "idle") {
+        const wavePhase = (now % 9500) / 9500;
+        if (wavePhase > 0.78) {
+          rShoulder = -62;
+          rElbow = -45 + Math.sin(now * 0.012) * 18;
+        }
+      } else if (santaAct === "pickup") {
+        lShoulder = -18;
+        lElbow = -16;
+        rShoulder = -48;
+        rElbow = -32 + Math.sin(now * 0.01) * 10;
+      } else if (santaAct === "approach") {
+        lShoulder = -28;
+        lElbow = -26;
+        rShoulder = 28;
+        rElbow = 26;
+      } else if (santaAct === "speaking") {
+        const g = Math.sin(now * 0.009) * (8 + mouthOpen * 12);
+        if (santaPose === "read_two_hands") {
+          lShoulder = -26 + g * 0.3;
+          lElbow = -24 + g * 0.4;
+          rShoulder = 26 - g * 0.3;
+          rElbow = 24 - g * 0.4;
+        } else if (santaPose === "wave_welcome") {
+          lShoulder = -24;
+          lElbow = -22;
+          rShoulder = -74 + Math.sin(now * 0.008) * 8;
+          rElbow = -44 + Math.sin(now * 0.013) * 20;
+        } else if (santaPose === "point_magic") {
+          lShoulder = -24;
+          lElbow = -22;
+          rShoulder = -52 - mouthOpen * 14;
+          rElbow = -24 - Math.abs(g) * 0.8;
+        } else if (santaPose === "belly_laugh") {
+          lShoulder = 22 + Math.sin(now * 0.016) * 12;
+          lElbow = 16 + Math.sin(now * 0.016) * 14;
+          rShoulder = -22 - Math.sin(now * 0.016) * 12;
+          rElbow = -16 - Math.sin(now * 0.016) * 14;
+        } else if (santaPose === "celebrate") {
+          lShoulder = 78 + Math.sin(now * 0.01) * 12;
+          lElbow = 38 + Math.sin(now * 0.012) * 14;
+          rShoulder = -78 - Math.sin(now * 0.01) * 12;
+          rElbow = -38 - Math.sin(now * 0.012) * 14;
+        }
+      }
+
+      // Selección de visema de boca para Lip-Sync
+      let mouthPiece = "Boca_Sonrisa";
+      if (isSpeaking) {
+        if (mouthOpen < 0.08) mouthPiece = "Boca_M";
+        else if (mouthOpen < 0.22) mouthPiece = (Math.sin(now * 0.018) > 0 ? "Boca_E" : "Boca_U");
+        else if (mouthOpen < 0.44) mouthPiece = "Boca_O";
+        else mouthPiece = "Boca_A";
+      }
+
+      // Dibujo del Rig Articulado
+      if (SPRITES.rig_Abrigo && SPRITES.rig_Abrigo.ready) {
         ctx.save();
         ctx.translate(cx, footY);
 
         // Sombra suave en el piso
         ctx.fillStyle = "rgba(0, 0, 0, 0.34)";
         ctx.beginPath();
-        ctx.ellipse(0, 6, sW * 0.34, 15, 0, 0, Math.PI * 2);
+        ctx.ellipse(0, 6, 310 * rigScale, 15, 0, 0, Math.PI * 2);
         ctx.fill();
 
         // Halo mágico dorado cuando Santa habla
         if (isSpeaking) {
           ctx.save();
           ctx.globalCompositeOperation = "lighter";
-          const auraR = sH * 0.52;
-          const aura = ctx.createRadialGradient(0, -sH * 0.5, 10, 0, -sH * 0.5, auraR);
+          const auraR = targetH * 0.54;
+          const aura = ctx.createRadialGradient(0, -targetH * 0.5, 10, 0, -targetH * 0.5, auraR);
           aura.addColorStop(0, `rgba(255, 224, 130, ${0.18 + mouthOpen * 0.16})`);
           aura.addColorStop(1, "rgba(251, 191, 36, 0)");
           ctx.fillStyle = aura;
           ctx.beginPath();
-          ctx.arc(0, -sH * 0.5, auraR, 0, Math.PI * 2);
+          ctx.arc(0, -targetH * 0.5, auraR, 0, Math.PI * 2);
           ctx.fill();
           ctx.restore();
         }
 
-        ctx.translate(0, -bounceY);
-        ctx.rotate(tilt);
-        ctx.scale(squashX, squashY);
-        ctx.drawImage(santaEntry.img, -sW * 0.5, -sH, sW, sH);
+        // Espacio del lienzo maestro 1200 x 1440
+        ctx.scale(rigScale, rigScale);
+        ctx.translate(-600, -1370);
+
+        // Piernas
+        ctx.save();
+        pivotRotate(476, 1088, isSpeaking && santaPose === "belly_laugh" ? Math.sin(now * 0.012) * 3 : 0);
+        drawPiece("Pierna_I");
         ctx.restore();
+
+        ctx.save();
+        pivotRotate(724, 1088, isSpeaking && santaPose === "belly_laugh" ? -Math.sin(now * 0.012) * 3 : 0);
+        drawPiece("Pierna_D");
+        ctx.restore();
+
+        // Torso superior (Abrigo, Cinturón, Brazos, Cabeza) con respiración y balanceo
+        ctx.save();
+        ctx.translate(0, bobY);
+        pivotRotate(600, 1050, torsoTilt);
+
+        drawPiece("Abrigo");
+        drawPiece("Cinturon");
+
+        // Brazo Izquierdo (Hombro -> Antebrazo)
+        ctx.save();
+        pivotRotate(424, 713, lShoulder);
+        drawPiece("Manga_alta_I");
+        ctx.save();
+        pivotRotate(303, 794, lElbow);
+        drawPiece("Manga_baja_I");
+        drawPiece("Manopla_I");
+        drawPiece("Puno_I");
+        ctx.restore();
+        ctx.restore();
+
+        // Brazo Derecho (Hombro -> Antebrazo)
+        ctx.save();
+        pivotRotate(776, 713, rShoulder);
+        drawPiece("Manga_alta_D");
+        ctx.save();
+        pivotRotate(897, 794, rElbow);
+        drawPiece("Manga_baja_D");
+        drawPiece("Manopla_D");
+        drawPiece("Puno_D");
+        ctx.restore();
+        ctx.restore();
+
+        // Carta dorada brillante cuando lee/se acerca
+        if (letterOpenAmt > 0.08 && (santaPose === "read_two_hands" || santaAct === "approach")) {
+          ctx.save();
+          ctx.globalAlpha = Math.min(1, letterOpenAmt);
+          ctx.shadowColor = "#FFD166";
+          ctx.shadowBlur = 26 * letterOpenAmt;
+          ctx.fillStyle = "#fef3c7";
+          ctx.strokeStyle = "#d97706";
+          ctx.lineWidth = 6;
+          ctx.beginPath();
+          ctx.roundRect(485, 760, 230, 165, 18);
+          ctx.fill();
+          ctx.stroke();
+          ctx.shadowBlur = 0;
+          ctx.strokeStyle = "#92400e";
+          ctx.lineWidth = 5;
+          for (let ly = 805; ly <= 885; ly += 26) {
+            ctx.beginPath();
+            ctx.moveTo(525, ly);
+            ctx.lineTo(675, ly);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        // Cabeza articulada (600, 714)
+        ctx.save();
+        pivotRotate(600, 714, headTilt);
+        drawPiece("Pelo");
+        drawPiece("Oreja_I");
+        drawPiece("Oreja_D");
+        drawPiece("Cara");
+        drawPiece("Mejilla_I");
+        drawPiece("Mejilla_D");
+
+        // Ojos
+        if (isBlinking) {
+          drawPiece("Cerrado_I");
+          drawPiece("Cerrado_D");
+        } else {
+          ctx.save();
+          ctx.translate(eyeShiftX, eyeShiftY);
+          drawPiece("Abierto_I");
+          ctx.restore();
+          if (isWinking) {
+            drawPiece("Cerrado_D");
+          } else {
+            ctx.save();
+            ctx.translate(eyeShiftX, eyeShiftY);
+            drawPiece("Abierto_D");
+            ctx.restore();
+          }
+        }
+
+        // Cejas
+        ctx.save();
+        ctx.translate(0, browLift);
+        drawPiece("Ceja_I");
+        drawPiece("Ceja_D");
+        ctx.restore();
+
+        // Barba + Boca (visema Lip-Sync) + Bigote + Nariz
+        drawPiece("Barba");
+        drawPiece(mouthPiece);
+
+        const stacheWiggle = isSpeaking ? mouthOpen * 3.5 : 0;
+        ctx.save();
+        pivotRotate(600, 510, stacheWiggle);
+        drawPiece("Bigote_I");
+        ctx.restore();
+        ctx.save();
+        pivotRotate(600, 510, -stacheWiggle);
+        drawPiece("Bigote_D");
+        ctx.restore();
+
+        drawPiece("Nariz");
+
+        // Gorro + Pompón con movimiento secundario
+        ctx.save();
+        pivotRotate(600, 318, -headTilt * 0.4 + Math.sin(now * 0.004) * 1.5);
+        drawPiece("Copa");
+        drawPiece("Pliegue");
+        drawPiece("Borde_gorro");
+        ctx.save();
+        pivotRotate(994, 411, Math.sin(now * 0.007) * (isSpeaking ? 9 : 3));
+        drawPiece("Pompon");
+        ctx.restore();
+        ctx.restore();
+
+        ctx.restore(); // Fin Cabeza
+        ctx.restore(); // Fin Torso
+        ctx.restore(); // Fin Rig
       }
 
       // Chispas doradas sobre el taller

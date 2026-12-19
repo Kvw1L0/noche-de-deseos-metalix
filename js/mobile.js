@@ -379,7 +379,7 @@
   }
 
   function handleSphereTap(e) {
-    if (!myPlayer || currentPhase === "ready") return;
+    if (!myPlayer) return;
     const cfg = window.TEAM_COLOR_MAP[myPlayer.color] || window.TEAM_COLOR_MAP.gold;
     const isComp = currentPhase === "playing";
 
@@ -448,9 +448,8 @@
 
     const myTeam = (state.teams && state.teams[myPlayer.color]) || { taps: 0, rank: null };
 
-    tapSphereBtn.disabled = currentPhase === "ready";
     tapSphereBtn.classList.toggle("is-active-game", currentPhase === "playing");
-    tapSphereBtn.classList.toggle("is-finale", currentPhase === "finale" || currentPhase === "ready");
+    tapSphereBtn.classList.toggle("is-finale", currentPhase === "finale");
     if (currentPhase !== "playing") {
       tapSphereBtn.classList.remove("is-overdrive");
     }
@@ -476,12 +475,6 @@
         sphereIcon.textContent = "⚡";
         rankBanner.classList.add("is-hidden");
       }
-    } else if (currentPhase === "ready") {
-      statusText.textContent = "¡Árbol encendido! Energía lista, esperando la activación del Gran Final.";
-      sphereHint.textContent = "¡ENERGÍA LISTA!";
-      sphereIcon.textContent = "⚡";
-      rankBanner.classList.remove("is-hidden");
-      rankBannerText.textContent = "✨ ¡Árbol encendido! Esperando Gran Final";
     } else if (currentPhase === "finale") {
       statusText.textContent = "¡Todos los colores iluminaron el árbol! Gracias por participar.";
       sphereHint.textContent = "¡ILUMINADO!";

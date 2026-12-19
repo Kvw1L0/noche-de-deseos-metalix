@@ -19,6 +19,7 @@
   const startCompetitionBtn = document.getElementById("startCompetitionBtn");
   const forceFinaleBtn = document.getElementById("forceFinaleBtn");
   const fireworksBtn = document.getElementById("fireworksBtn");
+  const toggleQrBtn = document.getElementById("toggleQrBtn");
   const simulateCrowdBtn = document.getElementById("simulateCrowdBtn");
   const resetRoundBtn = document.getElementById("resetRoundBtn");
   const tapsPerPlayerSelect = document.getElementById("tapsPerPlayerSelect");
@@ -31,7 +32,6 @@
     lobby: "Lobby (Inscripción)",
     countdown: "Cuenta Regresiva...",
     playing: "Competencia Activa",
-    ready: "Energía Lista ⚡",
     finale: "Gran Final ★"
   };
 
@@ -88,8 +88,8 @@
     adminTeamsList.innerHTML = window.TEAM_COLORS.map((c) => {
       const t = state.teams?.[c.key] || { taps: 0, completedAt: null, rank: null };
       const target = Math.max(minTarget, counts[c.key] * perPlayer);
-      const pct = (phase === "finale" || phase === "ready") ? 100 : Math.min(100, Math.round(((t.taps || 0) / target) * 100));
-      if (t.completedAt || phase === "finale" || phase === "ready") completedTeams += 1;
+      const pct = phase === "finale" ? 100 : Math.min(100, Math.round(((t.taps || 0) / target) * 100));
+      if (t.completedAt || phase === "finale") completedTeams += 1;
       totalTaps += (t.taps || 0);
 
       const statusBadge = t.rank
@@ -123,14 +123,11 @@
 
     startCompetitionBtn.disabled = phase !== "lobby";
     forceFinaleBtn.disabled = phase === "finale";
-    if (phase === "ready") {
-      forceFinaleBtn.textContent = "⚡ Activar Gran Final (Energía Lista)";
-      forceFinaleBtn.style.boxShadow = "0 0 24px rgba(255, 209, 102, 0.85), 0 0 12px rgba(34, 197, 94, 0.65)";
-      forceFinaleBtn.style.transform = "scale(1.03)";
-    } else {
-      forceFinaleBtn.textContent = "🌟 Gran Final";
-      forceFinaleBtn.style.boxShadow = "";
-      forceFinaleBtn.style.transform = "";
+    if (toggleQrBtn) {
+      const qrVisible = Boolean(state.settings?.showQr);
+      toggleQrBtn.textContent = qrVisible ? "🙈 Ocultar QR" : "📷 Mostrar QR";
+      toggleQrBtn.style.borderColor = qrVisible ? "#FFD166" : "";
+      toggleQrBtn.style.boxShadow = qrVisible ? "0 0 18px rgba(255, 209, 102, 0.45)" : "";
     }
   }
 
@@ -170,6 +167,11 @@
 
   fireworksBtn.addEventListener("click", () => {
     window.MetalixDB.triggerFireworks();
+  });
+
+  toggleQrBtn?.addEventListener("click", () => {
+    const nextShowQr = !Boolean(latestState?.settings?.showQr);
+    window.MetalixDB.updateSettings({ showQr: nextShowQr });
   });
 
   simulateCrowdBtn.addEventListener("click", async () => {

@@ -12,7 +12,6 @@
   const stageCountdown = document.getElementById("stageCountdown");
   const stageCountdownNum = document.getElementById("stageCountdownNum");
   const finaleBanner = document.getElementById("finaleBanner");
-  const energyReadyBanner = document.getElementById("energyReadyBanner");
   const stageQrOverlay = document.getElementById("stageQrOverlay");
   const stageQrImg = document.getElementById("stageQrImg");
   const stageQrUrl = document.getElementById("stageQrUrl");
@@ -524,7 +523,7 @@
     for (const light of treeLights) {
       const pct = teamProgress[light.color] || 0;
       const threshold = (light.orderInColor + 0.5) / LIGHTS_PER_COLOR;
-      const targetLit = (phase === "finale" || phase === "ready") ? 1 : pct >= threshold ? 1 : 0.08;
+      const targetLit = phase === "finale" ? 1 : pct >= threshold ? 1 : 0.08;
       light.lit += (targetLit - light.lit) * 0.14;
       light.pulsePhase += 0.055;
 
@@ -874,7 +873,7 @@
     if (allDone && !finaleTransitionTriggered) {
       finaleTransitionTriggered = true;
       setTimeout(() => {
-        window.MetalixDB.setEnergyReady();
+        window.MetalixDB.triggerFinale();
       }, 650);
     }
   }
@@ -889,24 +888,14 @@
       finaleTransitionTriggered = false;
       bannerShownForFinale = false;
       finaleBanner.classList.add("is-hidden");
-      energyReadyBanner?.classList.add("is-hidden");
     } else if (phase === "countdown" || phase === "playing") {
-      stageQrOverlay?.classList.add("is-hidden");
       bannerShownForFinale = false;
       finaleBanner.classList.add("is-hidden");
-      energyReadyBanner?.classList.add("is-hidden");
-    } else if (phase === "ready") {
-      stageQrOverlay?.classList.add("is-hidden");
-      bannerShownForFinale = false;
-      finaleBanner.classList.add("is-hidden");
-      energyReadyBanner?.classList.remove("is-hidden");
     } else if (phase === "finale") {
-      energyReadyBanner?.classList.add("is-hidden");
       if (prevPhase !== "finale") {
         finaleStartMs = Date.now();
         bannerShownForFinale = false;
         finaleBanner.classList.add("is-hidden");
-        energyReadyBanner?.classList.add("is-hidden");
         launchFinaleSpirals();
         buildConstellationTargets();
         sound.playFinaleFanfare();
@@ -918,6 +907,10 @@
           });
         }, 1750);
       }
+    }
+
+    if (stageQrOverlay) {
+      stageQrOverlay.classList.toggle("is-hidden", !Boolean(state.settings?.showQr));
     }
 
     prevPhase = phase;
@@ -945,7 +938,6 @@
         fireworks.length = 0;
         spiralBeams.length = 0;
         finaleBanner.classList.add("is-hidden");
-        energyReadyBanner?.classList.add("is-hidden");
       }
     });
   });

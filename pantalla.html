@@ -5,20 +5,22 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Noche de Deseos — Árbol de Navidad</title>
   <link rel="stylesheet" href="css/shared.css?v=20261219a" />
-  <link rel="stylesheet" href="css/pantalla.css?v=20261219c" />
+  <link rel="stylesheet" href="css/pantalla.css?v=20261219d" />
 </head>
 <body class="pantalla-body">
   <canvas id="stageCanvas"></canvas>
 
-  <!-- Overlay QR opcional (se muestra/oculta presionando la tecla Q) -->
+  <!-- Overlay QR (activado desde panel o tecla Q) -->
   <div id="stageQrOverlay" class="stage-qr-overlay is-hidden" aria-hidden="true">
-    <div class="stage-qr-card glass-panel">
-      <h3>Escanea para recibir tu esfera</h3>
-      <div class="qr-frame">
-        <img id="stageQrImg" alt="Código QR Esfera de Navidad" />
+    <div class="stage-qr-card finale-candy-frame">
+      <div class="stage-qr-inner">
+        <div class="stage-qr-badge">✦ PARTICIPA EN VIVO ✦</div>
+        <h3>Escanea para recibir tu esfera</h3>
+        <div class="qr-frame stage-qr-frame">
+          <img id="stageQrImg" alt="Código QR Esfera de Navidad" />
+        </div>
+        <p class="qr-url-hint" id="stageQrUrl"></p>
       </div>
-      <p class="qr-url-hint" id="stageQrUrl"></p>
-      <span class="qr-key-tip">Presiona <strong>Q</strong> para ocultar</span>
     </div>
   </div>
 
@@ -26,12 +28,6 @@
   <div id="stageCountdown" class="stage-countdown is-hidden">
     <div class="stage-countdown-num" id="stageCountdownNum">3</div>
     <div class="stage-countdown-label">¡PREPÁRENSE!</div>
-  </div>
-
-  <!-- Banner Energía Lista (espera activación manual del Gran Final) -->
-  <div id="energyReadyBanner" class="energy-ready-banner is-hidden" role="status" aria-live="polite">
-    <div class="energy-ready-pill">⚡ ÁRBOL ENCENDIDO</div>
-    <h2 class="energy-ready-title">Energía lista. Activar sistema de engranajes</h2>
   </div>
 
   <!-- Banner Gran Final con Marco de Barra de Dulce Navideño -->
@@ -47,14 +43,13 @@
         <path d="M22 42 L38 14 C41 8 49 9 47 16" fill="none" stroke="url(#candyStripeBanner)" stroke-width="7" stroke-linecap="round" />
         <path d="M58 42 L42 14 C39 8 31 9 33 16" fill="none" stroke="url(#candyStripeBanner)" stroke-width="7" stroke-linecap="round" />
       </svg>
-      <div class="finale-ribbon">✦ NOCHE DE DESEOS · NAVIDAD ✦</div>
       <h2 class="finale-title">¡Feliz Navidad!</h2>
       <div class="finale-divider"><span>✦</span></div>
       <p class="finale-subtitle">Juntos encendimos la estrella con la luz de cada equipo</p>
     </div>
   </div>
 
-  <script src="js/firebase-config.js?v=20261219c"></script>
-  <script src="js/pantalla.js?v=20261219c"></script>
+  <script src="js/firebase-config.js?v=20261219d"></script>
+  <script src="js/pantalla.js?v=20261219d"></script>
 </body>
 </html>

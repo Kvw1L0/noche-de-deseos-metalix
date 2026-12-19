@@ -145,17 +145,17 @@ const TEAM_COLOR_MAP = Object.fromEntries(TEAM_COLORS.map((c) => [c.key, c]));
 
   const DEFAULT_STATE = {
     game: {
-      phase: "lobby", // "lobby" | "countdown" | "playing" | "ready" | "finale"
+      phase: "lobby", // "lobby" | "countdown" | "playing" | "finale"
       roundId: generateRoundId(),
       countdownStartedAt: 0,
       startedAt: 0,
-      readyAt: 0,
       finaleAt: 0
     },
     teams: createEmptyTeams(),
     players: {},
     settings: {
       audioEnabled: false,
+      showQr: false,
       tapsPerPlayer: 15,
       minTeamTarget: 25
     },
@@ -289,6 +289,7 @@ const TEAM_COLOR_MAP = Object.fromEntries(TEAM_COLORS.map((c) => [c.key, c]));
         const state = readState();
         state.game.phase = "countdown";
         state.game.countdownStartedAt = Date.now();
+        state.settings.showQr = false;
         writeState(state);
       },
       async setPhasePlaying() {
@@ -304,14 +305,6 @@ const TEAM_COLOR_MAP = Object.fromEntries(TEAM_COLORS.map((c) => [c.key, c]));
         if (state.teams[color] && !state.teams[color].completedAt) {
           state.teams[color].completedAt = Date.now();
           state.teams[color].rank = rank;
-          writeState(state);
-        }
-      },
-      async setEnergyReady() {
-        const state = readState();
-        if (state.game.phase === "playing") {
-          state.game.phase = "ready";
-          state.game.readyAt = Date.now();
           writeState(state);
         }
       },
@@ -339,7 +332,6 @@ const TEAM_COLOR_MAP = Object.fromEntries(TEAM_COLORS.map((c) => [c.key, c]));
             roundId: generateRoundId(),
             countdownStartedAt: 0,
             startedAt: 0,
-            readyAt: 0,
             finaleAt: 0
           },
           teams: createEmptyTeams(),
@@ -445,6 +437,9 @@ const TEAM_COLOR_MAP = Object.fromEntries(TEAM_COLORS.map((c) => [c.key, c]));
           phase: "countdown",
           countdownStartedAt: Date.now()
         });
+        await fbDb.update(fbDb.ref(db, `${DB_ROOT}/settings`), {
+          showQr: false
+        });
       },
       async setPhasePlaying() {
         await ensureInit();
@@ -460,14 +455,6 @@ const TEAM_COLOR_MAP = Object.fromEntries(TEAM_COLORS.map((c) => [c.key, c]));
           const cur = current || { taps: 0, completedAt: null, rank: null };
           if (cur.completedAt) return cur;
           return { ...cur, completedAt: Date.now(), rank };
-        });
-      },
-      async setEnergyReady() {
-        await ensureInit();
-        const gameRef = fbDb.ref(db, `${DB_ROOT}/game`);
-        await fbDb.runTransaction(gameRef, (current) => {
-          if (!current || current.phase !== "playing") return current;
-          return { ...current, phase: "ready", readyAt: Date.now() };
         });
       },
       async triggerFinale() {
@@ -497,7 +484,6 @@ const TEAM_COLOR_MAP = Object.fromEntries(TEAM_COLORS.map((c) => [c.key, c]));
             roundId: generateRoundId(),
             countdownStartedAt: 0,
             startedAt: 0,
-            readyAt: 0,
             finaleAt: 0
           },
           teams: createEmptyTeams(),

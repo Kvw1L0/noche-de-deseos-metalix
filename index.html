@@ -3,32 +3,24 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Esfera de Navidad — Methanex</title>
-  <link rel="stylesheet" href="css/shared.css?v=20261214i" />
-  <link rel="stylesheet" href="css/mobile.css?v=20261214i" />
+  <title>Esfera de Navidad — Noche de Deseos</title>
+  <link rel="stylesheet" href="css/shared.css?v=20261219a" />
+  <link rel="stylesheet" href="css/mobile.css?v=20261219a" />
 </head>
 <body class="mobile-body">
   <canvas id="mobileSnowCanvas" aria-hidden="true"></canvas>
 
   <main class="mobile-shell metalix-shell">
     <header class="mobile-header xmas-mobile-header">
-      <div class="candy-garland-bar" aria-hidden="true"></div>
+      <img src="assets/xmas/guirnalda-luces.png" alt="" class="xmas-garland-img" aria-hidden="true" />
     </header>
 
-    <section class="metalix-stage candy-frame-outer" id="stageCard">
-      <div class="candy-frame-inner">
+    <section class="metalix-stage xmas-frame-card" id="stageCard">
+      <img src="assets/xmas/frame-navidad.png" alt="" class="xmas-frame-overlay" aria-hidden="true" />
+      <div class="xmas-frame-inner">
         <!-- Estado de carga / asignación -->
         <div id="loadingView" class="metalix-view">
-          <svg class="candy-cane-svg" viewBox="0 0 64 64" width="68" height="68" aria-hidden="true">
-            <defs>
-              <pattern id="candyStripeLoad" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-                <rect width="5" height="10" fill="#E63946" />
-                <rect x="5" width="5" height="10" fill="#FFFFFF" />
-              </pattern>
-            </defs>
-            <path d="M40 54 V24 C40 13 22 13 22 24" fill="none" stroke="url(#candyStripeLoad)" stroke-width="10" stroke-linecap="round" />
-            <path d="M40 54 V24 C40 13 22 13 22 24" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="2" stroke-linecap="round" transform="translate(-2,0)" />
-          </svg>
+          <img src="assets/xmas/ramillete-izq.png" alt="" class="xmas-loading-holly" aria-hidden="true" />
           <h2 class="step-heading">Asignando tu esfera...</h2>
           <p class="step-subtitle">Conectando con el árbol navideño</p>
         </div>
@@ -66,7 +58,7 @@
     </section>
 
     <footer class="metalix-footer xmas-mobile-footer">
-      <img src="assets/logo-methanex.png" alt="Methanex" class="metalix-footer-logo" />
+      <img src="assets/xmas/rama-acebo.png" alt="" class="xmas-holly-footer" aria-hidden="true" />
     </footer>
   </main>
 

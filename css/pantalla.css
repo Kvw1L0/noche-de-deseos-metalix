@@ -1043,8 +1043,8 @@ body.is-hud-hidden .hud-controls {
 }
 
 .stage-qr-card {
-  max-width: 400px;
-  width: min(90vw, 400px);
+  max-width: 560px;
+  width: min(92vw, 560px);
   box-shadow:
     0 0 80px rgba(255, 209, 102, 0.42),
     0 0 36px rgba(230, 57, 70, 0.3);
@@ -1084,16 +1084,18 @@ body.is-hud-hidden .hud-controls {
 }
 
 .stage-qr-frame {
-  padding: 12px;
+  padding: 16px;
   background: #FFFFFF;
-  border-radius: 18px;
+  border-radius: 22px;
   box-shadow: 0 0 28px rgba(255, 209, 102, 0.35);
 }
 
 .stage-qr-frame img {
   display: block;
-  width: 230px;
-  height: 230px;
+  width: 345px;
+  height: 345px;
+  max-width: 72vw;
+  max-height: 72vw;
 }
 
 .qr-key-tip {

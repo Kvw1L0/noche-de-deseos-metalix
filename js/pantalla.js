@@ -760,7 +760,7 @@
     const joinUrl = window.location.href.replace(/pantalla\.html.*$/i, "index.html");
     if (stageQrUrl) stageQrUrl.textContent = joinUrl;
     if (stageQrImg) {
-      stageQrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=6&data=${encodeURIComponent(joinUrl)}`;
+      stageQrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=360x360&margin=6&data=${encodeURIComponent(joinUrl)}`;
     }
     window.addEventListener("keydown", (e) => {
       if (e.key === "q" || e.key === "Q") {

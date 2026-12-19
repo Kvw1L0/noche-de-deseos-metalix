@@ -2,82 +2,134 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Esfera de Navidad — Noche de Deseos</title>
-  <link rel="stylesheet" href="css/shared.css?v=20261219a" />
-  <link rel="stylesheet" href="css/mobile.css?v=20261219a" />
+  <link rel="stylesheet" href="css/shared.css?v=20261219b" />
+  <link rel="stylesheet" href="css/mobile.css?v=20261219b" />
 </head>
-<body class="mobile-body">
+<body class="mobile-body btl-body">
+  <!-- Ambient volumetric glow reacting to assigned team color -->
+  <div class="btl-ambient-aura" aria-hidden="true"></div>
   <canvas id="mobileSnowCanvas" aria-hidden="true"></canvas>
 
-  <main class="mobile-shell metalix-shell">
-    <header class="mobile-header xmas-mobile-header">
-      <img src="assets/xmas/guirnalda-luces.png" alt="" class="xmas-garland-img" aria-hidden="true" />
+  <main class="mobile-shell btl-shell">
+    <!-- BTL Event Masthead (100% Vector, Crisp on Retina) -->
+    <header class="btl-header">
+      <div class="btl-eyebrow-row">
+        <span class="btl-line" aria-hidden="true"></span>
+        <span class="btl-eyebrow">EXPERIENCIA INTERACTIVA</span>
+        <span class="btl-line" aria-hidden="true"></span>
+      </div>
+      <div class="btl-brand-lockup">
+        <svg class="btl-crest-star" viewBox="0 0 32 32" width="22" height="22" aria-hidden="true">
+          <path d="M16 1L19.2 12.8L31 16L19.2 19.2L16 31L12.8 19.2L1 16L12.8 12.8Z" fill="url(#btlGoldGrad)" />
+          <defs>
+            <linearGradient id="btlGoldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#FFF3C4" />
+              <stop offset="50%" stop-color="#FFD166" />
+              <stop offset="100%" stop-color="#C98A1A" />
+            </linearGradient>
+          </defs>
+        </svg>
+        <h1 class="btl-title">NOCHE DE DESEOS</h1>
+        <svg class="btl-crest-star" viewBox="0 0 32 32" width="22" height="22" aria-hidden="true">
+          <path d="M16 1L19.2 12.8L31 16L19.2 19.2L16 31L12.8 19.2L1 16L12.8 12.8Z" fill="url(#btlGoldGrad)" />
+        </svg>
+      </div>
     </header>
 
-    <section class="metalix-stage xmas-frame-card" id="stageCard">
-      <img src="assets/xmas/frame-navidad.png" alt="" class="xmas-frame-overlay" aria-hidden="true" />
-      <div class="xmas-frame-inner">
-        <!-- Estado de carga / asignación -->
-        <div id="loadingView" class="metalix-view">
-          <img src="assets/xmas/ramillete-izq.png" alt="" class="xmas-loading-holly" aria-hidden="true" />
-          <h2 class="step-heading">Asignando tu esfera...</h2>
-          <p class="step-subtitle">Conectando con el árbol navideño</p>
+    <!-- Main Architectural Stage Card -->
+    <section class="metalix-stage btl-stage-card" id="stageCard">
+      <!-- Precision SVG Corner Filigree -->
+      <svg class="btl-corner btl-corner-tl" viewBox="0 0 40 40" aria-hidden="true">
+        <path d="M2 38V14C2 7.37 7.37 2 14 2H38" fill="none" stroke="url(#btlGoldGrad)" stroke-width="1.5" />
+        <path d="M7 30V15C7 10.58 10.58 7 15 7H30" fill="none" stroke="rgba(255,209,102,0.4)" stroke-width="1" />
+        <circle cx="14" cy="14" r="2" fill="#FFD166" />
+      </svg>
+      <svg class="btl-corner btl-corner-tr" viewBox="0 0 40 40" aria-hidden="true">
+        <path d="M2 38V14C2 7.37 7.37 2 14 2H38" fill="none" stroke="url(#btlGoldGrad)" stroke-width="1.5" />
+        <path d="M7 30V15C7 10.58 10.58 7 15 7H30" fill="none" stroke="rgba(255,209,102,0.4)" stroke-width="1" />
+        <circle cx="14" cy="14" r="2" fill="#FFD166" />
+      </svg>
+      <svg class="btl-corner btl-corner-bl" viewBox="0 0 40 40" aria-hidden="true">
+        <path d="M2 38V14C2 7.37 7.37 2 14 2H38" fill="none" stroke="url(#btlGoldGrad)" stroke-width="1.5" />
+        <path d="M7 30V15C7 10.58 10.58 7 15 7H30" fill="none" stroke="rgba(255,209,102,0.4)" stroke-width="1" />
+        <circle cx="14" cy="14" r="2" fill="#FFD166" />
+      </svg>
+      <svg class="btl-corner btl-corner-br" viewBox="0 0 40 40" aria-hidden="true">
+        <path d="M2 38V14C2 7.37 7.37 2 14 2H38" fill="none" stroke="url(#btlGoldGrad)" stroke-width="1.5" />
+        <path d="M7 30V15C7 10.58 10.58 7 15 7H30" fill="none" stroke="rgba(255,209,102,0.4)" stroke-width="1" />
+        <circle cx="14" cy="14" r="2" fill="#FFD166" />
+      </svg>
+
+      <div class="btl-stage-inner">
+        <!-- Estado 1: Carga / Asignación de Esfera -->
+        <div id="loadingView" class="metalix-view btl-loading-view">
+          <div class="btl-orbital-loader" aria-hidden="true">
+            <span class="btl-orbit btl-orbit-outer"></span>
+            <span class="btl-orbit btl-orbit-inner"></span>
+            <span class="btl-orbit-core">✦</span>
+          </div>
+          <span class="btl-kicker">SINCRONIZACIÓN EN VIVO</span>
+          <h2 class="step-heading btl-heading">Asignando tu esfera…</h2>
+          <p class="step-subtitle btl-subtitle">Conectando tu dispositivo con el árbol monumental</p>
         </div>
 
-        <!-- Vista principal del jugador (Lobby / Jugando / Final) -->
-        <div id="playerView" class="metalix-view is-hidden">
-          <div class="team-pill" id="teamPill">
-            <span class="team-dot" id="teamDot"></span>
-            <span id="teamNameLabel">Equipo Dorado</span>
+        <!-- Estado 2: Jugador Asignado (Lobby / Competencia / Final) -->
+        <div id="playerView" class="metalix-view btl-player-view is-hidden">
+          <div class="btl-team-header">
+            <span class="btl-kicker">TU ESFERA ASIGNADA</span>
+            <div class="team-pill btl-team-pill" id="teamPill">
+              <span class="team-dot btl-team-dot" id="teamDot"></span>
+              <span id="teamNameLabel">Equipo Dorado</span>
+            </div>
           </div>
 
-          <p class="metalix-status-text" id="statusText">
-            ¡Ya tienes tu esfera! Mira la pantalla gigante y prepárate para el inicio.
-          </p>
-
-          <div class="sphere-arena">
+          <div class="sphere-arena btl-sphere-arena">
+            <div class="btl-sphere-halo" aria-hidden="true"></div>
+            <div class="btl-sphere-ring" aria-hidden="true"></div>
             <button
               id="tapSphereBtn"
-              class="tap-sphere-btn"
+              class="tap-sphere-btn btl-sphere-btn"
               type="button"
               aria-label="Presiona tu esfera para encender la luz"
             >
-              <span class="sphere-cap" aria-hidden="true"></span>
-              <span class="sphere-gloss"></span>
-              <span class="sphere-core-icon" id="sphereIcon">✦</span>
-              <span class="sphere-tap-hint" id="sphereHint">ESPERANDO</span>
+              <span class="sphere-cap btl-sphere-cap" aria-hidden="true"></span>
+              <span class="sphere-gloss btl-sphere-gloss" aria-hidden="true"></span>
+              <span class="btl-sphere-rim" aria-hidden="true"></span>
+              <span class="sphere-core-icon btl-core-icon" id="sphereIcon">✦</span>
+              <span class="sphere-tap-hint btl-tap-hint" id="sphereHint">ESPERANDO</span>
             </button>
           </div>
 
-          <div id="rankBanner" class="rank-banner is-hidden">
+          <p class="metalix-status-text btl-status-text" id="statusText">
+            ¡Ya tienes tu esfera! Mira la pantalla gigante y prepárate para el inicio.
+          </p>
+
+          <div id="rankBanner" class="rank-banner btl-rank-banner is-hidden">
             <span id="rankBannerText">🏆 ¡Luz encendida!</span>
           </div>
         </div>
       </div>
     </section>
 
-    <footer class="metalix-footer xmas-mobile-footer">
-      <img src="assets/xmas/rama-acebo.png" alt="" class="xmas-holly-footer" aria-hidden="true" />
+    <!-- Minimalist BTL Footer -->
+    <footer class="btl-footer">
+      <span class="btl-footer-badge">METHANEX · ACTIVACIÓN EN VIVO</span>
     </footer>
   </main>
 
   <!-- Overlay de Cuenta Regresiva 3-2-1 -->
-  <div id="countdownOverlay" class="countdown-overlay is-hidden" aria-live="assertive">
-    <svg class="candy-cane-svg" viewBox="0 0 64 64" width="76" height="76" aria-hidden="true">
-      <defs>
-        <pattern id="candyStripeCount" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-          <rect width="5" height="10" fill="#E63946" />
-          <rect x="5" width="5" height="10" fill="#FFFFFF" />
-        </pattern>
-      </defs>
-      <path d="M40 54 V24 C40 13 22 13 22 24" fill="none" stroke="url(#candyStripeCount)" stroke-width="10" stroke-linecap="round" />
+  <div id="countdownOverlay" class="countdown-overlay btl-countdown is-hidden" aria-live="assertive">
+    <div class="btl-countdown-ring" aria-hidden="true"></div>
+    <svg class="btl-countdown-star" viewBox="0 0 48 48" width="52" height="52" aria-hidden="true">
+      <path d="M24 2L28.5 19.5L46 24L28.5 28.5L24 46L19.5 28.5L2 24L19.5 19.5Z" fill="#FFD166" />
     </svg>
-    <div class="countdown-number" id="countdownNumber">3</div>
-    <p class="countdown-caption">¡Prepárate para presionar tu esfera!</p>
+    <div class="countdown-number btl-countdown-number" id="countdownNumber">3</div>
+    <p class="countdown-caption btl-countdown-caption">¡Prepárate para presionar tu esfera!</p>
   </div>
 
-  <script src="js/firebase-config.js?v=20261214i"></script>
-  <script src="js/mobile.js?v=20261214i"></script>
+  <script src="js/firebase-config.js?v=20261219b"></script>
+  <script src="js/mobile.js?v=20261219b"></script>
 </body>
 </html>

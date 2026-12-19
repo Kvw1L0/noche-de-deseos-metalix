@@ -145,10 +145,11 @@ const TEAM_COLOR_MAP = Object.fromEntries(TEAM_COLORS.map((c) => [c.key, c]));
 
   const DEFAULT_STATE = {
     game: {
-      phase: "lobby", // "lobby" | "countdown" | "playing" | "finale"
+      phase: "lobby", // "lobby" | "countdown" | "playing" | "ready" | "finale"
       roundId: generateRoundId(),
       countdownStartedAt: 0,
       startedAt: 0,
+      readyAt: 0,
       finaleAt: 0
     },
     teams: createEmptyTeams(),
@@ -306,6 +307,14 @@ const TEAM_COLOR_MAP = Object.fromEntries(TEAM_COLORS.map((c) => [c.key, c]));
           writeState(state);
         }
       },
+      async setEnergyReady() {
+        const state = readState();
+        if (state.game.phase === "playing") {
+          state.game.phase = "ready";
+          state.game.readyAt = Date.now();
+          writeState(state);
+        }
+      },
       async triggerFinale() {
         const state = readState();
         state.game.phase = "finale";
@@ -330,6 +339,7 @@ const TEAM_COLOR_MAP = Object.fromEntries(TEAM_COLORS.map((c) => [c.key, c]));
             roundId: generateRoundId(),
             countdownStartedAt: 0,
             startedAt: 0,
+            readyAt: 0,
             finaleAt: 0
           },
           teams: createEmptyTeams(),
@@ -452,6 +462,14 @@ const TEAM_COLOR_MAP = Object.fromEntries(TEAM_COLORS.map((c) => [c.key, c]));
           return { ...cur, completedAt: Date.now(), rank };
         });
       },
+      async setEnergyReady() {
+        await ensureInit();
+        const gameRef = fbDb.ref(db, `${DB_ROOT}/game`);
+        await fbDb.runTransaction(gameRef, (current) => {
+          if (!current || current.phase !== "playing") return current;
+          return { ...current, phase: "ready", readyAt: Date.now() };
+        });
+      },
       async triggerFinale() {
         await ensureInit();
         await fbDb.update(fbDb.ref(db, `${DB_ROOT}/game`), {
@@ -479,6 +497,7 @@ const TEAM_COLOR_MAP = Object.fromEntries(TEAM_COLORS.map((c) => [c.key, c]));
             roundId: generateRoundId(),
             countdownStartedAt: 0,
             startedAt: 0,
+            readyAt: 0,
             finaleAt: 0
           },
           teams: createEmptyTeams(),

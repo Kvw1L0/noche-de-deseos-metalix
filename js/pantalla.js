@@ -12,6 +12,7 @@
   const stageCountdown = document.getElementById("stageCountdown");
   const stageCountdownNum = document.getElementById("stageCountdownNum");
   const finaleBanner = document.getElementById("finaleBanner");
+  const energyReadyBanner = document.getElementById("energyReadyBanner");
   const stageQrOverlay = document.getElementById("stageQrOverlay");
   const stageQrImg = document.getElementById("stageQrImg");
   const stageQrUrl = document.getElementById("stageQrUrl");
@@ -115,8 +116,51 @@
 
   const LIGHTS_PER_COLOR = 15;
 
-  // Constelación de estrellas sin marca comercial
+  // Puntos exactos muestreados de assets/logo-methanex.png (réplica fiel en puntitos estrella)
   const methanexLogoPoints = [];
+  const methanexLogoImg = new Image();
+  methanexLogoImg.src = "assets/logo-methanex.png";
+  methanexLogoImg.onload = () => {
+    try {
+      const c = document.createElement("canvas");
+      c.width = methanexLogoImg.naturalWidth;
+      c.height = methanexLogoImg.naturalHeight;
+      const g = c.getContext("2d");
+      g.drawImage(methanexLogoImg, 0, 0);
+      const imgData = g.getImageData(0, 0, c.width, c.height).data;
+      const rawPts = [];
+      let minX = c.width, maxX = 0, minY = c.height, maxY = 0;
+      for (let y = 0; y < c.height; y += 5) {
+        for (let x = 0; x < c.width; x += 5) {
+          // Excluir la frase inferior "the power of agility" manteniendo intacto el isotipo derecho
+          if (x < c.width * 0.61 && y > c.height * 0.66) continue;
+          const i = (y * c.width + x) * 4;
+          const a = imgData[i + 3];
+          if (a > 125) {
+            rawPts.push({ x, y });
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+          }
+        }
+      }
+      const lcx = (minX + maxX) * 0.5;
+      const lcy = (minY + maxY) * 0.5;
+      const spanX = Math.max(1, (maxX - minX) * 0.5);
+      const spanY = Math.max(1, (maxY - minY) * 0.5);
+      const aspect = spanY / spanX;
+      for (const p of rawPts) {
+        methanexLogoPoints.push({
+          nx: (p.x - lcx) / spanX,
+          ny: ((p.y - lcy) / spanY) * aspect
+        });
+      }
+      buildConstellationTargets();
+    } catch {
+      // Fallback si el canvas estuviera bloqueado
+    }
+  };
 
   function buildConstellationTargets() {
     constellationStars.length = 0;
@@ -480,7 +524,7 @@
     for (const light of treeLights) {
       const pct = teamProgress[light.color] || 0;
       const threshold = (light.orderInColor + 0.5) / LIGHTS_PER_COLOR;
-      const targetLit = phase === "finale" ? 1 : pct >= threshold ? 1 : 0.08;
+      const targetLit = (phase === "finale" || phase === "ready") ? 1 : pct >= threshold ? 1 : 0.08;
       light.lit += (targetLit - light.lit) * 0.14;
       light.pulsePhase += 0.055;
 
@@ -561,6 +605,7 @@
           finaleBanner.classList.add("is-fading-out");
           setTimeout(() => {
             finaleBanner.classList.add("is-hidden");
+        energyReadyBanner?.classList.add("is-hidden");
           }, 950);
         }, 5000);
       }
@@ -829,7 +874,7 @@
     if (allDone && !finaleTransitionTriggered) {
       finaleTransitionTriggered = true;
       setTimeout(() => {
-        window.MetalixDB.triggerFinale();
+        window.MetalixDB.setEnergyReady();
       }, 650);
     }
   }
@@ -844,15 +889,24 @@
       finaleTransitionTriggered = false;
       bannerShownForFinale = false;
       finaleBanner.classList.add("is-hidden");
+      energyReadyBanner?.classList.add("is-hidden");
     } else if (phase === "countdown" || phase === "playing") {
       stageQrOverlay?.classList.add("is-hidden");
       bannerShownForFinale = false;
       finaleBanner.classList.add("is-hidden");
+      energyReadyBanner?.classList.add("is-hidden");
+    } else if (phase === "ready") {
+      stageQrOverlay?.classList.add("is-hidden");
+      bannerShownForFinale = false;
+      finaleBanner.classList.add("is-hidden");
+      energyReadyBanner?.classList.remove("is-hidden");
     } else if (phase === "finale") {
+      energyReadyBanner?.classList.add("is-hidden");
       if (prevPhase !== "finale") {
         finaleStartMs = Date.now();
         bannerShownForFinale = false;
         finaleBanner.classList.add("is-hidden");
+        energyReadyBanner?.classList.add("is-hidden");
         launchFinaleSpirals();
         buildConstellationTargets();
         sound.playFinaleFanfare();
@@ -891,6 +945,7 @@
         fireworks.length = 0;
         spiralBeams.length = 0;
         finaleBanner.classList.add("is-hidden");
+        energyReadyBanner?.classList.add("is-hidden");
       }
     });
   });
